@@ -1,9 +1,8 @@
 +++
 title = "If the LLM Writes the Code, How Do We Still Learn?"
 description = "I was afraid that letting LLMs write my code would stop me from learning, and it turned out that I had stopped typing to learn years ago."
-date = 2026-11-25
+date = 2026-12-01
 path = "posts/how-do-we-still-learn"
-draft = true
 [taxonomies]
 tags = ["llm", "software-engineering", "personal"]
 +++
@@ -64,7 +63,7 @@ Proof also makes delegation safe. Would you rather spend your days writing glue 
 
 ## Juniors learn faster now
 
-The fear of not learning is even stronger for engineers who are just starting out, and Spolsky already answered it in 2002, writing about the code-generation tools of that time: abstractions "save us time working, but they don't save us time learning". LLMs don't change that, but they change how fast a junior can [run into the leaks](/posts/simulation-driven-development/#benefits-for-developer-education) that took me years of on-call to find. If you are starting out, get close to production early by owning projects and carrying a pager, as [Marc Brooker advises juniors](https://brooker.co.za/blog/2026/03/25/ic-junior.html). Use the LLM as a tutor for the fundamentals, and learn the testing strategies above. Code is now cheap enough to prototype a design and watch it under load or failure, so you can try three designs in an afternoon. A wrong design used to cost me nights of C before I saw it break.
+The fear of not learning is even stronger for engineers who are just starting out, and Spolsky already answered it in 2002, writing about the code-generation tools of that time: abstractions "save us time working, but they don't save us time learning". LLMs don't change that, but they change how fast a junior can [run into the leaks](/posts/simulation-driven-development/#benefits-for-developer-education) that took me years of on-call to find. If you are starting out, get close to production early by owning projects and carrying a pager, as [Marc Brooker advises juniors](https://brooker.co.za/blog/2026/03/25/ic-junior.html). Use the LLM as a tutor for the fundamentals, and learn the testing strategies above, which Dominik Tornow puts at the center of [his career advice for 2027](https://x.com/DominikTornow/status/2127054987511337088). Code is now cheap enough to prototype a design and watch it under load or failure, so you can try three designs in an afternoon. A wrong design used to cost me nights of C before I saw it break.
 
 And keep building things, because with LLMs we spend more of our days as the architect who designs the house than as the mason who puts up the walls, and designing is a skill you only improve by practicing it.
 
