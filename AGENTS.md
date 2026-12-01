@@ -124,6 +124,10 @@ Every post ends with the standard footer:
 Feel free to reach out with any questions or to share your experiences with [topic]. You can find me on [Twitter](https://twitter.com/PierreZ), [Bluesky](https://bsky.app/profile/pierrezemb.fr) or through my [website](https://pierrezemb.fr).
 ```
 
+## Announcing a post
+
+When Pierre asks to generate the tweet or the announcement of a blog post, first read the guidance at https://gist.githubusercontent.com/PierreZ/2ee9e67cded3c41e8482fe10567f99de/raw/777489ea23bd19f9df585c6e49a0e33e77844f63/tweets.md and follow it.
+
 ## Style guide
 
 ### Voice
