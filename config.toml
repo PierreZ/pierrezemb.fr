@@ -5,7 +5,7 @@ title = "Pierre Zemb's Blog"
 description = "Distributed systems, FoundationDB, Rust, and simulation testing, written from production experience."
 
 # Local custom theme, linked via flake shellHook into themes/
-theme = "zola-quorum-schematics"
+theme = "zola-paxos-slots"
 
 taxonomies = [
   { name = "tags", feed = true },
@@ -70,16 +70,8 @@ site = "@PierreZ"
 creator = "@PierreZ"
 
 [[extra.nav]]
-name = "Home"
-url = "$BASE_URL/"
-
-[[extra.nav]]
-name = "Blog"
+name = "Posts"
 url = "$BASE_URL/posts/"
-
-[[extra.nav]]
-name = "Tags"
-url = "$BASE_URL/tags/"
 
 [[extra.nav]]
 name = "Talks"

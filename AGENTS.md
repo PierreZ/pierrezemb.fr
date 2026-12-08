@@ -27,12 +27,13 @@ Deployment works by grafting the `.git` of the PierreZ/portfolio repo into a fre
 - `content/`: root pages (`contact.md`, `talks.md`, `podcasts.md`)
 - `static/images/<post-name>/`: images for a given post, referenced as `![Alt](/images/<post-name>/file.png)`
 - `templates/`: only the `atom.xml` / `rss.xml` feed templates; everything else comes from the theme
-- `themes/zola-quorum-schematics/`: custom blueprint/terminal theme, vendored and tracked in this repo
+- `themes/zola-paxos-slots/`: the active theme, vendored and tracked in this repo. The blog is a Multi-Paxos log: each published post is the value chosen in its `extra.slot`, drafts are "proposed". Talks and podcasts render as journals. A static console (`./pz get|list --quorum ...`) sits on posts and lists; clicking it switches to a faulty `--single` read that scrambles words until clicked again
+- `themes/zola-quorum-schematics/`: the previous blueprint/terminal theme, kept in the repo but unused
 - `public/`: build output, gitignored
 
 The theme provides the shortcodes: `{% mermaid %}`, `{% youtube %}`, `{% quote %}`, `{% note %}`.
 
-`config.toml` holds the rest: tag taxonomy with feeds, search index, atom + rss feeds, theme color `#15324d` with two color schemes (blueprint / cyanotype) and a manual toggle, Plausible analytics via a per-site script (`[extra.plausible]`), and a full favicon set in `static/` enabled by `[extra.favicon] legacy = true`.
+`config.toml` holds the rest: tag taxonomy with feeds, search index, atom + rss feeds, theme color `#15324d` with light and dark color schemes and a manual toggle, Plausible analytics via a per-site script (`[extra.plausible]`), and a full favicon set in `static/` enabled by `[extra.favicon] legacy = true`.
 
 ## Editorial workflow
 
@@ -101,10 +102,14 @@ path = "posts/post-slug"  # Always: keeps URLs flat despite the per-year folders
 draft = true  # Remove when ready to publish
 [taxonomies]
 tags = ["distributed-systems", "foundationdb", "rust", "testing"]
+[extra]
+slot = 57  # next free slot: highest existing slot + 1, set when removing draft = true
 +++
 ```
 
-New posts go in `content/posts/<year>/` matching their date, with the `path` line matching the filename. Multi-part series set `[extra]` with `series = "Series Title"` and `series_part = N` on each part; the theme renders a linked series box on those posts.
+Slots are permanent, assigned at publish time and never renumbered.
+
+New posts go in `content/posts/<year>/` matching their date, with the `path` line matching the filename. Multi-part series set `[extra]` with `series = "Series Title"` and `series_part = N` on each part; the theme shows `part N/M` in the post meta line. The end of each post lists other posts sharing its tags.
 
 Mermaid diagrams are always laid out vertically: `flowchart TB`, and `direction TB` inside subgraphs. The content column is narrow, so horizontal flowcharts shrink to illegibility. Sequence diagrams are vertical by nature and preferred for message-flow arguments.
 
