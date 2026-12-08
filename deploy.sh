@@ -20,5 +20,5 @@ rm -rf portfolio
 cd public
 
 echo "pushing..."
-git add --all && git commit -m "(./publish.sh) updating master" && git push origin master && cd ..
+git add --all && git -c commit.gpgsign=false -c rebase.gpgSign=false commit --no-gpg-sign -m "(./publish.sh) updating master" && git push origin master && cd ..
 echo "done"
