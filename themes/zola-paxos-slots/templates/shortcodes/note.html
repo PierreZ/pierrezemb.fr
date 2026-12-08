@@ -1,0 +1,4 @@
+<aside class="note">
+  <span class="note-label">{{ title | default(value="note") }}</span>
+  <p>{{ body | markdown(inline=true) | safe }}</p>
+</aside>

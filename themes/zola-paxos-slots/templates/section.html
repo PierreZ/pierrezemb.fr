@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}{{ section.title }} | {{ config.title }}{% endblock title %}
+{% block description %}{{ section.description | default(value=config.description) }}{% endblock description %}
+
+{% block content %}
+{%- set chosen = section.pages | filter(attribute="extra.slot") %}
+<header class="pagehead">
+  <h1>{{ section.title }}</h1>
+  {%- if section.relative_path == "posts/_index.md" %}
+  {%- set tag_tax = get_taxonomy(kind="tags") %}
+  <p class="filter">
+    {%- for t in tag_tax.items | sort(attribute="page_count") | reverse | slice(end=7) %}<a href="{{ t.permalink | safe }}">{{ t.name }}</a>{% endfor -%}
+    <a href="{{ get_url(path='tags', trailing_slash=true) | safe }}">all tags</a></p>
+  {%- endif %}
+</header>
+{%- if section.content %}
+<div class="prose">{{ section.content | safe }}</div>
+{%- endif %}
+
+{%- for year in chosen | map(attribute="year") | unique | sort | reverse %}
+{%- set yp = chosen | filter(attribute="year", value=year) | sort(attribute="extra.slot") | reverse %}
+{%- set hi = yp | first %}
+{%- set lo = yp | last %}
+<div class="loghead"><h2>{{ year }}</h2><span class="m">slots {% if yp | length > 1 %}{{ lo.extra.slot }}..{{ hi.extra.slot }}{% else %}{{ hi.extra.slot }}{% endif %} · {{ yp | length }} chosen</span></div>
+{{ m::log(pages=yp) }}
+{%- endfor %}
+{% endblock content %}

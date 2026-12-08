@@ -1,0 +1,9 @@
+name = "zola-paxos-slots"
+description = "The blog as a Multi-Paxos replicated log: each post is the value chosen in slot N. Quiet sans prose, mono machine data, a hidden console with a faulty-replica read mode."
+license = "MIT"
+homepage = "https://pierrezemb.fr"
+min_version = "0.19.0"
+
+[author]
+name = "Pierre Zemb"
+homepage = "https://pierrezemb.fr"

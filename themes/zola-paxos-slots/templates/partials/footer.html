@@ -1,0 +1,11 @@
+{#- Footer: slot count, feeds, tags, [[extra.social]] links. -#}
+{%- set foot_section = get_section(path="posts/_index.md") -%}
+{%- set foot_chosen = foot_section.pages | filter(attribute="extra.slot") | sort(attribute="extra.slot") -%}
+<footer class="foot">
+  <span>{% if foot_chosen | length > 0 %}{{ foot_chosen | length }} slots chosen since {{ foot_chosen | first | get(key="year") }}{% endif %}</span>
+  <span class="links">
+    {%- if config.generate_feeds %}<a href="{{ get_url(path='rss.xml') | safe }}">rss</a><a href="{{ get_url(path='atom.xml') | safe }}">atom</a>{% endif -%}
+    <a href="{{ get_url(path='tags', trailing_slash=true) | safe }}">tags</a>
+    {%- for s in config.extra.social | default(value=[]) %}<a href="{{ s.url | safe }}"{% if s.url is starting_with("http") %} rel="me noopener" target="_blank"{% endif %}>{{ s.name }}</a>{% endfor -%}
+  </span>
+</footer>

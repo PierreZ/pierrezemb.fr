@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}#{{ term.name }} | {{ config.title }}{% endblock title %}
+{% block description %}Posts tagged #{{ term.name }}.{% endblock description %}
+
+{% block content %}
+{%- set chosen = term.pages | filter(attribute="extra.slot") %}
+<header class="pagehead"><h1>{{ term.name }}</h1></header>
+{%- set ordered = chosen | sort(attribute="extra.slot") | reverse %}
+{%- if ordered | length > 0 %}
+{%- set hi = ordered | first %}
+{%- set lo = ordered | last %}
+<div class="loghead"><h2><span class="lbl">slots</span> {% if ordered | length > 1 %}{{ lo.extra.slot }}..{{ hi.extra.slot }}{% else %}{{ hi.extra.slot }}{% endif %}</h2><span class="m">{{ ordered | length }} chosen</span></div>
+{{ m::log(pages=ordered) }}
+{%- endif %}
+<p class="hwm"><a href="{{ get_url(path='tags', trailing_slash=true) | safe }}">all tags</a></p>
+{% endblock content %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}{{ page.title }} | {{ config.title }}{% endblock title %}
+{% block description %}{{ page.description | default(value=config.description) }}{% endblock description %}
+
+{% block extra_head %}
+{%- if "posts" in page.components %}
+<link rel="alternate" type="text/markdown" href="{{ m::github_markdown_source(relative_path=page.relative_path) | safe }}">
+{%- endif %}
+{% endblock extra_head %}
+
+{% block content %}
+{%- set is_post = "posts" in page.components -%}
+{%- if is_post %}
+{%- set sha = m::sha(p=page) %}
+{%- set day = page.date | date(format="%Y-%m-%d") %}
+<header class="posthead">
+  <h1>{{ page.title }}</h1>
+  <p class="meta">
+    {%- if page.extra.slot %}<span>slot <b>{{ page.extra.slot }}</b></span><span class="sep">/</span><span>chosen <time datetime="{{ day }}">{{ day }}</time></span>
+    {%- else %}<span>proposed <time datetime="{{ day }}">{{ day }}</time></span>{% endif -%}
+    <span class="sep">/</span><span>{{ page.slug }}</span></p>
+  <p class="meta m2"><span>{{ page.reading_time }} min</span>
+    {%- if page.taxonomies.tags %}<span class="sep">/</span><span class="tags">{% for t in page.taxonomies.tags %}<a href="{{ get_taxonomy_url(kind='tags', name=t) | safe }}">{{ t }}</a>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}
+    {%- if page.extra.series %}
+    {%- set series_section = get_section(path="posts/_index.md") %}
+    {%- set series_posts = series_section.pages | filter(attribute="extra.series", value=page.extra.series) %}
+    <span class="sep">/</span><span>part {{ page.extra.series_part }}/{{ series_posts | length }}</span>
+    {%- endif %}
+    <span class="sep">/</span><span>sha256 <span data-sha>{{ sha }}</span></span></p>
+</header>
+{%- else %}
+<header class="pagehead"><h1>{{ page.title }}</h1></header>
+{%- endif %}
+
+{%- if page.toc and not page.extra.hide_table_of_contents %}
+<details class="toc"><summary>Contents</summary>{{ m::toc_list(items=page.toc, depth=3) }}</details>
+{%- endif %}
+
+{%- if page.relative_path in ["talks.md", "podcasts.md"] %}
+{#- Journal: the page is its own log. The intro stays prose, each `## year` becomes a
+    segment header, each bullet a row numbered in the gutter, newest entry highest.
+    Expects only `## year` headings and flat bullet lists after the intro. -#}
+{%- set j_parts = page.content | split(pat="<h2") %}
+{%- set j_li = page.content | split(pat="<li>") | length %}
+{%- set j_total = j_li - 1 %}
+<article class="journal" data-replicated style="counter-reset:slot {{ j_total + 1 }}">
+<div class="prose">{{ j_parts | first | safe }}</div>
+{%- set_global j_seen = 0 %}
+{%- for part in j_parts | slice(start=1) %}
+{%- set j_split = part | split(pat="</h2>") %}
+{%- set j_head = j_split | first | split(pat='<a class="zola-anchor"') | first %}
+{%- set j_li = part | split(pat="<li>") | length %}
+{%- set j_n = j_li - 1 %}
+{%- set j_hi = j_total - j_seen %}
+{%- set j_lo = j_hi - j_n + 1 %}
+<div class="loghead"><h2{{ j_head | safe }}</h2><span class="m">slots {% if j_n > 1 %}{{ j_lo }}..{{ j_hi }}{% else %}{{ j_hi }}{% endif %} · {{ j_n }} entr{{ j_n | pluralize(singular="y", plural="ies") }}</span></div>
+{{ j_split | slice(start=1) | join(sep="</h2>") | safe }}
+{%- set_global j_seen = j_seen + j_n %}
+{%- endfor %}
+</article>
+{%- else %}
+<article class="prose" data-replicated>
+{{ page.content | safe }}
+</article>
+{%- endif %}
+
+{%- if is_post %}
+<p class="eor"><span>{% if page.extra.slot %}slot {{ page.extra.slot }} chosen{% else %}proposed{% endif %}</span><span class="sep">/</span><span>{{ page.word_count }} words</span><span class="sep">/</span><span>sha256 <a data-sha href="{{ m::github_markdown_source(relative_path=page.relative_path) | safe }}" title="Markdown source">{{ sha }}</a></span></p>
+
+{#- Related by tag: the first 3 tags, up to 3 other chosen slots each (newest first),
+    deduplicated across groups, the current post excluded. -#}
+{%- set_global seen = [page.permalink] %}
+{%- for t in page.taxonomies.tags | default(value=[]) | slice(end=3) %}
+{%- set term = get_taxonomy_term(kind="tags", term=t) %}
+{%- set term_chosen = term.pages | filter(attribute="extra.slot") %}
+{%- set_global picks = [] %}
+{%- for p in term_chosen %}
+{%- if picks | length < 3 and not p.permalink in seen %}
+{%- set_global picks = picks | concat(with=p) %}
+{%- set_global seen = seen | concat(with=p.permalink) %}
+{%- endif %}
+{%- endfor %}
+{%- if picks | length > 0 %}
+<section class="around"><div class="loghead"><h2><span class="lbl">tag</span> <a href="{{ term.permalink | safe }}">{{ term.name }}</a></h2><span class="m">{{ term_chosen | length }} slot{{ term_chosen | length | pluralize }}</span></div>
+{{ m::log(pages=picks) }}
+</section>
+{%- endif %}
+{%- endfor %}
+{%- endif %}
+{% endblock content %}

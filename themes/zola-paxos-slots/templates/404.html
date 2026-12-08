@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}404 · key not found | {{ config.title }}{% endblock title %}
+{% block description %}No replica has this key. The quorum read found nothing.{% endblock description %}
+
+{% block content %}
+<header class="pagehead"><h1>404 · key not found</h1></header>
+<p class="meta"><span>op read</span><span class="sep">/</span><span>replicas asked 3</span><span class="sep">/</span><span>acked 0</span><span class="sep">/</span><span>NoSuchKey</span></p>
+<article class="prose" data-replicated>
+  <p>The coordinator asked all three replicas for this key. They all came back
+  empty-handed. Either it was never committed, or it was tombstoned and compacted
+  into the void.</p>
+  <p>Leading hypotheses, in rough order of operational embarrassment:</p>
+  <ul>
+    <li>The write is still sitting in someone's outbox. <em>Eventual</em> consistency
+    means eventually, not now.</li>
+    <li>A network partition swallowed it. It may come back after the next leader
+    election. It may not.</li>
+    <li>It was tombstoned, and the compaction already ran. There is no undo for entropy.</li>
+    <li>You're reading at a timestamp from the future. Retry with a snapshot the cluster
+    has actually seen.</li>
+  </ul>
+  <p>Recommended recovery: fall back to a node you trust.</p>
+</article>
+<p class="hwm"><a href="{{ get_url(path='/') | safe }}">cd ~</a><span class="sep">/</span><a href="{{ get_url(path='@/posts/_index.md') | safe }}">ls ./posts</a></p>
+{% endblock content %}

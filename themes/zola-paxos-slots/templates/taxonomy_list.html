@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}{{ taxonomy.name }} | {{ config.title }}{% endblock title %}
+{% block description %}Index of {{ taxonomy.name }}.{% endblock description %}
+
+{% block content %}
+<header class="pagehead"><h1>Tags</h1></header>
+<div class="loghead"><h2>{{ terms | length }} tags</h2><span class="m">most used first</span></div>
+<ol class="log tags" data-replicated>
+  {%- for term in terms | sort(attribute="page_count") | reverse %}
+  <li><a href="{{ term.permalink | safe }}">{{ term.name }}</a>{% set n = term.pages | filter(attribute="extra.slot") | length %}<span class="aux">{{ n }} slot{{ n | pluralize }}</span></li>
+  {%- endfor %}
+</ol>
+{% endblock content %}

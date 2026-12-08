@@ -1,0 +1,4 @@
+<blockquote>
+<p>{{ body | markdown(inline=true) | safe }}</p>
+{%- if author %}<footer>{{ author }}{% if source %}, {{ source }}{% endif %}</footer>{% endif %}
+</blockquote>

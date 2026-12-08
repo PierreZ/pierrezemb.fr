@@ -1,0 +1,38 @@
+{# Reusable Tera helpers. Import with {% import "macros.html" as m %} in the
+   template that calls them (macros do not resolve through {% include %}). #}
+
+{# Short content checksum: first 8 hex chars of sha256(page.content). #}
+{%- macro sha(p) -%}
+{{ get_hash(literal=p.content, sha_type=256, base64=false) | truncate(length=8, end="") }}
+{%- endmacro sha -%}
+
+{# Raw .md source of a page on GitHub (the end-of-record sha links to it). #}
+{%- macro github_markdown_source(relative_path) -%}
+{%- set revision = get_env(name="ZOLA_SOURCE_REVISION", default="master") -%}
+{%- set source = "https://raw.githubusercontent.com/PierreZ/pierrezemb.fr/" ~ revision ~ "/content/" ~ relative_path -%}
+{{ source | safe }}
+{%- endmacro github_markdown_source -%}
+
+{# One log row: ISO date, title, reading time, slot number in the gutter. #}
+{%- macro row(p) -%}
+<li><time datetime="{{ p.date | date(format='%Y-%m-%d') }}">{{ p.date | date(format="%Y-%m-%d") }}</time><a href="{{ p.permalink | safe }}">{{ p.title }}</a><span class="aux">{{ p.reading_time }} min</span><span class="seq">{{ p.extra.slot }}</span></li>
+{%- endmacro row -%}
+
+{# A list of chosen slots. `pages` must only hold pages with extra.slot. #}
+{%- macro log(pages) -%}
+<ol class="log" data-replicated>
+{%- for p in pages %}
+{{ self::row(p=p) }}
+{%- endfor %}
+</ol>
+{%- endmacro log -%}
+
+{# Collapsed table of contents, nested <ol>, capped at `depth` levels. #}
+{%- macro toc_list(items, depth) -%}
+<ol>
+{%- for h in items %}
+<li><a href="{{ h.permalink | safe }}">{{ h.title }}</a>
+{%- if depth > 1 and h.children %}{{ self::toc_list(items=h.children, depth=depth - 1) }}{% endif %}</li>
+{%- endfor %}
+</ol>
+{%- endmacro toc_list -%}

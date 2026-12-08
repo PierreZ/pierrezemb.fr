@@ -1,0 +1,167 @@
+{%- import "macros.html" as m -%}
+<!DOCTYPE html>
+<html lang="{{ lang | default(value=config.default_language) }}" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+  // Apply the color scheme before first paint: stored choice, else the OS preference.
+  // "bp-theme" is the key of the previous theme, whose values were blueprint|cyanotype.
+  (function () {
+    try {
+      var t = localStorage.getItem("bp-theme");
+      t = t === "cyanotype" ? "dark" : t === "blueprint" ? "light" : t;
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", t);
+    } catch (e) {}
+  })();
+  </script>
+  <title>{% block title %}{{ config.title }}{% endblock title %}</title>
+  <meta name="description" content="{% block description %}{{ config.description }}{% endblock description %}">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+
+  <link rel="preload" href="{{ get_url(path='fonts/Roboto-Variable.woff2') | safe }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ get_url(path='fonts/JetBrainsMono-Variable.woff2') | safe }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ get_url(path='css/main.css', cachebust=true) | safe }}">
+  <link rel="stylesheet" id="syntax-light" href="{{ get_url(path='giallo-light.css') | safe }}">
+  <link rel="stylesheet" id="syntax-dark" href="{{ get_url(path='giallo-dark.css') | safe }}" disabled>
+  {%- if config.generate_feeds %}
+  <link rel="alternate" type="application/atom+xml" title="{{ config.title }}" href="{{ get_url(path='atom.xml') | safe }}">
+  <link rel="alternate" type="application/rss+xml" title="{{ config.title }}" href="{{ get_url(path='rss.xml') | safe }}">
+  {%- endif %}
+  {% include "partials/head_meta.html" %}
+  {% include "partials/favicon.html" %}
+  {% block extra_head %}{% endblock extra_head %}
+
+  <script>
+  // Enable the syntax stylesheet that matches the scheme chosen above.
+  (function () {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    document.getElementById("syntax-light").disabled = dark;
+    document.getElementById("syntax-dark").disabled = !dark;
+  })();
+  </script>
+</head>
+<body>
+<a class="skip-link" href="#main">skip to content</a>
+<div class="wrap">
+  {% include "partials/nav.html" %}
+  {#- Console: two lines under the nav, the read of this page, on posts, the post list,
+      tag pages, the journals (talks, podcasts) and the 404 only. Line 1 is
+      `./pz <verb> --quorum <args>`, rd_state is the part of line 2 known at build time,
+      the replica roll is painted on load. read.js makes the block the read-mode toggle. -#}
+  {%- set rd_show = true -%}
+  {%- set rd_ok = true -%}
+  {%- set rd_verb = "list" -%}
+  {%- set rd_args = "" -%}
+  {%- set rd_state = "" -%}
+  {%- if page and "posts" in page.components -%}
+    {%- set rd_verb = "get" -%}
+    {%- set rd_slot = page.extra.slot | default(value="proposed") -%}
+    {%- set rd_args = ' <span class="arg">--journal posts</span> <span class="arg">--slot ' ~ rd_slot ~ '</span>' -%}
+    {%- set rd_sha = m::sha(p=page) -%}
+    {%- set rd_state = "sha256 " ~ rd_sha -%}
+  {%- elif page and page.relative_path in ["talks.md", "podcasts.md"] -%}
+    {%- set rd_li = page.content | split(pat="<li>") | length -%}
+    {%- set rd_n = rd_li - 1 -%}
+    {%- set rd_args = ' <span class="arg">--journal ' ~ page.slug ~ '</span>' -%}
+    {%- set rd_state = rd_n ~ " entries · highest " ~ rd_n -%}
+  {%- elif section and section.relative_path == "posts/_index.md" or term -%}
+    {%- if term -%}
+      {%- set rd_args = ' <span class="arg">--journal posts</span> <span class="arg">--tag ' ~ term.slug ~ '</span>' -%}
+      {%- set rd_pages = term.pages -%}
+    {%- else -%}
+      {%- set rd_args = ' <span class="arg">--journal posts</span>' -%}
+      {%- set rd_pages = section.pages -%}
+    {%- endif -%}
+    {%- set rd_chosen = rd_pages | filter(attribute="extra.slot") | sort(attribute="extra.slot") -%}
+    {%- set rd_n = rd_chosen | length -%}
+    {%- set rd_s = rd_n | pluralize -%}
+    {%- set rd_state = rd_n ~ " slot" ~ rd_s -%}
+    {%- if rd_n > 0 -%}
+      {%- set rd_last = rd_chosen | last -%}
+      {%- set rd_state = rd_state ~ " · highest " ~ rd_last.extra.slot -%}
+    {%- endif -%}
+  {%- elif page or section or terms -%}
+    {%- set rd_show = false -%}
+  {%- else -%}
+    {%- set rd_ok = false -%}
+    {%- set rd_verb = "get" -%}
+  {%- endif %}
+  {%- if rd_show %}
+  <div id="term" class="term" data-state="{{ rd_state }}">
+    <div><span class="who">pierre@pierrezemb.fr:</span>~$ <span class="cmd">./pz {{ rd_verb }} --<span id="term-flag">quorum</span>{% if rd_ok %}{{ rd_args | safe }}{% else %} --path <span id="term-key">?</span>{% endif %}</span> <span class="pipe">| render --html</span></div>
+    {%- if rd_ok %}
+    <div id="term-res" class="ok">✓ quorum read R=2 · {{ rd_state }}</div>
+    {%- else %}
+    <div class="err">✗ read failed · key not found on 0/3 replicas · NoSuchKey</div>
+    {%- endif %}
+  </div>
+  <script>
+  // One replica of three is silently faulty on every load. Roll it here, before
+  // first paint, so line 2 is final when it shows. read.js does the words and the
+  // toggle, and calls paint() again for every read. A single read chosen on an
+  // earlier page (sessionStorage "bp-read") opens this one in single too: the
+  // replicated text stays hidden (data-read-pending) until read.js has scrambled it.
+  (function () {
+    {%- if rd_ok %}
+    var term = document.getElementById("term"), res = document.getElementById("term-res");
+    function n(i) { return "n" + i; }
+    // Line 2 as " · "-separated parts, each kept on one line when it wraps.
+    function line(cls, parts) {
+      res.className = cls;
+      res.textContent = "";
+      parts.forEach(function (p, i) {
+        if (i) res.appendChild(document.createTextNode(" · "));
+        res.appendChild(document.createElement("span")).textContent = p;
+      });
+    }
+    var q = [0, 1, 2];
+    q.splice(Math.floor(Math.random() * 3), 1); // the two replicas a quorum read contacts
+    var r = window.pzRead = {
+      faulty: Math.floor(Math.random() * 3),    // the replica with the bad disk
+      quorum: q,
+      // mode "quorum" or "single". A single read always lands on the faulty replica.
+      // Sets <html data-read>: clean, repaired (quorum read touched the faulty
+      // replica, stated on line 2 only) or single-corrupt.
+      paint: function (mode) {
+        var st = term.dataset.state.split(" · "), hit = q.indexOf(r.faulty) !== -1;
+        document.documentElement.setAttribute("data-read", mode === "single" ? "single-corrupt" : hit ? "repaired" : "clean");
+        document.getElementById("term-flag").textContent = mode;
+        if (mode === "single") line("err", ["✗ single read R=1 from " + n(r.faulty), "checksum mismatch"]);
+        else line("ok", ["✓ quorum read R=2"].concat(st, n(q[0]) + "," + n(q[1]), hit ? n(r.faulty) + " corrupted → read-repaired" : "checksums match"));
+      }
+    };
+    var stored = null;
+    try { stored = sessionStorage.getItem("bp-read"); } catch (e) {}
+    r.mode = stored === "single" ? "single" : "quorum";
+    if (r.mode === "single") {
+      var root = document.documentElement;
+      root.setAttribute("data-read-pending", "");
+      setTimeout(function () { root.removeAttribute("data-read-pending"); }, 3000); // if read.js never runs
+    }
+    r.paint(r.mode);
+    {%- else %}
+    document.getElementById("term-key").textContent = location.pathname; // the key that was asked for
+    {%- endif %}
+  })();
+  </script>
+  {%- endif %}
+
+  <main id="main">
+    {% block content %}{% endblock content %}
+  </main>
+
+  {% include "partials/footer.html" %}
+</div>
+<script src="{{ get_url(path='js/theme.js', cachebust=true) | safe }}" defer></script>
+{%- if rd_show and rd_ok %}
+<script src="{{ get_url(path='js/read.js', cachebust=true) | safe }}" defer></script>
+{%- endif %}
+<script id="mermaid-init" src="{{ get_url(path='js/mermaid-init.js', cachebust=true) | safe }}" data-src="{{ get_url(path='js/mermaid.min.js') | safe }}" defer></script>
+{%- if config.extra.search.enabled | default(value=false) %}
+<script src="{{ get_url(path='js/search.js', cachebust=true) | safe }}" defer data-elasticlunr="{{ get_url(path='js/elasticlunr.min.js') | safe }}" data-index="{{ get_url(path='search_index.' ~ config.default_language ~ '.js') | safe }}" id="search-ctl"></script>
+{%- endif %}
+{% block extra_body %}{% endblock extra_body %}
+</body>
+</html>

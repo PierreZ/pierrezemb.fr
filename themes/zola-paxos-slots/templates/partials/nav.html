@@ -1,0 +1,16 @@
+{#- Top bar: the name (home link), the [[extra.nav]] links, search and the
+    color-scheme toggle. -#}
+{%- set cur_url = current_url | default(value="") -%}
+<nav class="nav" aria-label="main">
+  <a class="me" href="{{ get_url(path='/') | safe }}">{{ config.extra.logo | default(value=config.title) }}</a>
+  <ul>
+    {%- for item in config.extra.nav | default(value=[]) %}
+    {%- set nav_url = item.url | replace(from='$BASE_URL', to=config.base_url) %}
+    <li class="link"><a href="{{ nav_url | safe }}"{% if cur_url and cur_url is starting_with(nav_url) %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
+    {%- endfor %}
+    {%- if config.extra.search.enabled | default(value=false) %}
+    <li class="search-item"><div class="nav-search" role="search" hidden><input type="search" id="search" placeholder="search" autocomplete="off" aria-label="search posts" aria-controls="search-results" aria-expanded="false"><div class="search-results" id="search-results"></div><p id="search-status" class="sr-only" aria-live="polite"></p></div><button type="button" id="search-open" aria-label="Search" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg></button></li>
+    {%- endif %}
+    <li><button type="button" data-theme-toggle aria-label="Switch color scheme"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg></button></li>
+  </ul>
+</nav>
