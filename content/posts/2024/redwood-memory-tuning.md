@@ -5,6 +5,8 @@ date = "2024-04-22T00:37:27+01:00"
 path = "posts/redwood-memory-tuning"
 [taxonomies]
 tags= ["foundationdb", "performance", "storage", "database", "tuning"]
+[extra]
+slot = 24
 +++
 
 While FoundationDB allows you to obtain sub-milliseconds transactions’s latency without any knob-tuning, we had to bump a bit memory usage for Redwood under certain usage and workload. The following configuration has been tested on clusters from 7.1 to 7.3.

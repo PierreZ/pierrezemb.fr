@@ -5,6 +5,8 @@ date = 2026-12-01
 path = "posts/how-do-we-still-learn"
 [taxonomies]
 tags = ["llm", "software-engineering", "personal"]
+[extra]
+slot = 56
 +++
 
 As you may have guessed from [previous blog posts](/tags/llm/), I'm having a lot of fun in this [new age of software engineering](https://brooker.co.za/blog/2026/03/20/ic-leadership.html). But I see colleagues and friends struggling with LLMs, and one of their fears used to be mine: **if the LLM writes the code, how do we still learn?**

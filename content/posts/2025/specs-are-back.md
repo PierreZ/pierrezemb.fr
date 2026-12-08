@@ -5,6 +5,8 @@ date = 2025-12-19
 path = "posts/specs-are-back"
 [taxonomies]
 tags = ["software-engineering", "llm", "specifications", "formal-methods", "model-checking", "fizzbee"]
+[extra]
+slot = 43
 +++
 
 I truly think LLMs are changing how we write software. For me, it's been a massive productivity boost. I can ask Claude to read some piece of code and explain it to me, or make a quick PoC of something, or refactor stuff that would take me hours. I even used it to help me [backport features from FoundationDB in Rust](https://github.com/PierreZ/moonpool), and it worked surprisingly well 🤯

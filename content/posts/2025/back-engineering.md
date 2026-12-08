@@ -3,6 +3,7 @@ title= "Back in engineering!"
 description= "I'm moving back in core engineering"
 date= 2025-01-15T00:37:27+01:00
 path = "posts/back-engineering"
+extra.slot = 25
 extra.hide_table_of_contents = true
 
 [taxonomies]

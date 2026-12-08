@@ -6,6 +6,8 @@ path = "posts/diving-into-etcd-linearizable"
 draft = false
 [taxonomies]
 tags = ["distributed-systems", "etcd", "raft", "consensus", "storage", "diving-into"]
+[extra]
+slot = 16
 +++
 
 ![etcd image](/images/diving-into-etcd-linearizable/etcd.png)

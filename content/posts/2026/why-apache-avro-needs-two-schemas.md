@@ -5,6 +5,8 @@ date = 2026-07-30
 path = "posts/why-apache-avro-needs-two-schemas"
 [taxonomies]
 tags = ["avro", "database", "foundationdb", "software-engineering"]
+[extra]
+slot = 53
 +++
 
 We have been using [Apache Avro](https://avro.apache.org/) for years as one of the binary encodings for [Materia](https://www.clever-cloud.com/materia/)'s records stored in FoundationDB. A few weeks ago, while writing the code that adds a new type of header for a new component, I made a mistake. I serialized the records, stored the bytes, and moved on. Only later did I realize I had forgotten something essential: I wasn't preserving the writer schema.

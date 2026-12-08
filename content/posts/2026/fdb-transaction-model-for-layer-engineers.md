@@ -5,6 +5,8 @@ date = 2026-01-30
 path = "posts/fdb-transaction-model-for-layer-engineers"
 [taxonomies]
 tags = ["foundationdb", "distributed-systems", "database", "transactions"]
+[extra]
+slot = 46
 +++
 
 FoundationDB gives you serializable transactions with external consistency, automatic sharding, and fault tolerance. But once your first layer hits production under real load, you start seeing transaction conflicts you don't understand. The logic looks correct: read a key, check a condition, write the result. Under load, conflicts pile up and throughput collapses.

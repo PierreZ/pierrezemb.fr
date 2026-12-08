@@ -5,6 +5,8 @@ date = "2019-12-08T15:00:00+01:00"
 path = "posts/diving-into-kafka-protocol"
 [taxonomies]
 tags = ["messaging", "distributed-systems", "kafka", "networking", "diving-into"]
+[extra]
+slot = 11
 +++
 
 ![kafka image](/images/diving-into-kafka-protocol/apache-kafka.png)

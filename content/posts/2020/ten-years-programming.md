@@ -5,6 +5,8 @@ date = "2020-09-30T00:24:27+01:00"
 path = "posts/ten-years-programming"
 [taxonomies]
 tags= ["personal"]
+[extra]
+slot = 18
 +++
 
 I’ve just realized that I’ve spent the last decade programming 🤯 While 2020 feels like a strange year, I thought it would be nice to write down a retrospective of the last 10 years 🗓

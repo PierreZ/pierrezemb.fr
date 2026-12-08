@@ -5,6 +5,8 @@ date = 2026-02-05
 path = "posts/simulating-leader-election-on-foundationdb"
 [taxonomies]
 tags = ["foundationdb", "rust", "simulation", "distributed-systems", "consensus", "leader-election"]
+[extra]
+slot = 47
 +++
 
 People are right to fear LLM-generated code. The models hallucinate APIs, miss edge cases, and produce code that looks correct but fails under pressure. For distributed systems, where bugs hide behind race conditions and network partitions, the stakes are even higher. A subtle leader election bug can cause split-brain, data corruption, or cascading failures across your cluster.

@@ -5,6 +5,8 @@ date = "2021-02-21T00:24:27+01:00"
 path = "posts/crafting-keys-in-fdb"
 [taxonomies]
 tags = ["database", "storage", "foundationdb", "distributed-systems"]
+[extra]
+slot = 20
 +++
 
 ![fdb image](/images/notes-about-foundationdb/fdb-white.jpg)

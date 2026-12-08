@@ -5,6 +5,8 @@ date = 2025-05-18T18:13:02+02:00
 path = "posts/tokio-hidden-gems"
 [taxonomies]
 tags = ["rust", "tokio", "async", "testing", "concurrency", "deterministic"]
+[extra]
+slot = 31
 +++
 
 Tokio is the powerhouse of asynchronous Rust, celebrated for its blazing speed and robust concurrency primitives. Many of us interact with its core components daily—`spawn`, `select!`, `async fn`, and the rich ecosystem of I/O utilities. But beyond these well-trodden paths lie some incredibly potent, albeit less-publicized, features that can dramatically elevate your testing strategies, offer more nuanced task management, and grant you surgical control over your runtime's execution.

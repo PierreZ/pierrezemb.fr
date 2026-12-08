@@ -5,6 +5,8 @@ date = 2025-12-26
 path = "posts/2025-year-in-review"
 [taxonomies]
 tags = ["personal"]
+[extra]
+slot = 44
 +++
 
 2025 was the year I stopped managing and started shipping software again. After nearly two years of context-switching between fires and people issues, I returned to the keyboard. As the year closes, it feels like the right time to look back. It was about **going deeper**: into code, into writing, and into understanding why simulation testing is a superpower.

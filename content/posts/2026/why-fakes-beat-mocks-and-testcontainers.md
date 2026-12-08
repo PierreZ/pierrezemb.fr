@@ -5,6 +5,8 @@ date = 2026-03-26
 path = "posts/why-fakes-beat-mocks-and-testcontainers"
 [taxonomies]
 tags = ["testing", "simulation", "distributed-systems"]
+[extra]
+slot = 50
 +++
 
 Your CI pipeline spins up Kafka, Postgres, and Redis in Docker containers. It takes 4 minutes to start. Every test passes. And none of them can simulate the one failure mode that will page you at 3 AM.

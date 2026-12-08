@@ -6,6 +6,7 @@ path = "posts/announcing-kop"
 [taxonomies]
 tags = ["messaging", "distributed-systems", "kafka", "pulsar", "opensource"]
 [extra]
+slot = 14
 canonical = "https://www.ovh.com/blog/announcing-kafka-on-pulsar-bring-native-kafka-protocol-support-to-apache-pulsar/"
 +++
 

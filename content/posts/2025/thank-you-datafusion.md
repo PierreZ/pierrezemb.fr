@@ -5,6 +5,8 @@ date = 2025-06-04
 path = "posts/thank-you-datafusion"
 [taxonomies]
 tags = ["rust", "datafusion", "sql", "query-engine", "database"]
+[extra]
+slot = 33
 +++
 
 ## That “YATTA!” Moment, Rebooted

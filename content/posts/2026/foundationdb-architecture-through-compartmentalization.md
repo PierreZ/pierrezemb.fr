@@ -5,6 +5,8 @@ date = 2026-08-13
 path = "posts/foundationdb-architecture-through-compartmentalization"
 [taxonomies]
 tags = ["distributed-systems", "foundationdb", "consensus", "algorithms"]
+[extra]
+slot = 54
 +++
 
 ## The architecture I couldn't explain

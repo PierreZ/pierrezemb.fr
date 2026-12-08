@@ -5,6 +5,8 @@ date = 2026-10-27
 path = "posts/notes-about-cell-based-architecture"
 [taxonomies]
 tags = ["distributed-systems", "notes", "foundationdb", "software-engineering"]
+[extra]
+slot = 55
 +++
 
 ## The deployment layout of a distributed system

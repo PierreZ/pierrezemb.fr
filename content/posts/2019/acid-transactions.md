@@ -5,6 +5,8 @@ date = 2019-02-03
 path = "posts/acid-transactions"
 [taxonomies]
 tags= ["database", "transactions", "sql", "storage"]
+[extra]
+slot = 6
 +++
 
 # Transaction?

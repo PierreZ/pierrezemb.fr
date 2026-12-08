@@ -5,6 +5,8 @@ date = 2024-01-22T15:37:27+01:00
 path = "posts/academic-conferences"
 [taxonomies]
 tags= ["research", "learning", "engineering", "papers"]
+[extra]
+slot = 22
 +++
 
 ![Academic paper created with AI](/images/papers.png)

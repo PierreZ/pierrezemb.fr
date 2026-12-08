@@ -5,6 +5,8 @@ date = "2020-09-23T10:24:27+01:00"
 path = "posts/announcing-record-store"
 [taxonomies]
 tags = ["database", "storage", "distributed-systems", "opensource", "foundationdb"]
+[extra]
+slot = 17
 +++
 
 TL;DR: I'm really happy to announce my latest open-source project called Record-Store 🚀 Please check it out on [https://pierrez.github.io/record-store](https://pierrez.github.io/record-store).

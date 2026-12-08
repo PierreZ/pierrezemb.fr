@@ -6,6 +6,8 @@ path = "posts/providing-safety-fdb-rs"
 
 [taxonomies]
 tags= ["foundationdb", "rust", "testing", "database", "distributed-systems"]
+[extra]
+slot = 26
 +++
 
 As we approach 5 million downloads of the [FoundationDB Rust crate](https://crates.io/crates/foundationdb) (4,998,185 at the time of writing), I wanted to share some insights into how I ensure the safety of the crate. Being the primary maintainer of a database driver comes with responsibility, but I sleep well at night knowing that we have robust safety measures in place.

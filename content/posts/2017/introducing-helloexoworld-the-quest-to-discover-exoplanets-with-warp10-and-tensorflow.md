@@ -4,6 +4,7 @@ description = "A personal project importing NASA's Kepler and K2 telescope data 
 date = "2017-10-11T10:23:11.770Z"
 path = "posts/introducing-helloexoworld-the-quest-to-discover-exoplanets-with-warp10-and-tensorflow"
 [extra]
+slot = 4
 canonical = "https://medium.com/@PierreZ/engage-maximum-warp-speed-in-time-series-analysis-with-warpscript-c97a9f4a0016"
 [taxonomies]
 tags= ["space", "timeseries", "analytics", "machinelearning"]

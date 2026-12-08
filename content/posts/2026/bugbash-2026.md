@@ -6,6 +6,8 @@ path = "posts/bugbash-2026"
 draft = false
 [taxonomies]
 tags = ["software-engineering", "testing", "simulation", "correctness", "llm"]
+[extra]
+slot = 51
 +++
 
 [BugBash 2026](https://antithesis.com/bugbash/conference2026) was two days in Washington D.C., organized by Antithesis, dedicated to **extracting reliable software from the slop factory**. The conference brought together thirty speakers from across the correctness landscape: Kyle Kingsbury running a seminar on transaction safety, Peter Alvaro reflecting on twenty years of attacking distributed systems, Brian Potter explaining why buildings don't fall down, Frank McSherry on why Materialize works for one reason, and Steve Klabnik connecting Descartes to Rust. I attended [the first edition last year](https://pierrezemb.fr/posts/2025-year-in-review/#the-awakening) and it was where I finally met the correctness niche in person. This year I was back with [a lightning talk on borrowing FoundationDB's simulator](https://pierrezemb.fr/slides/2026-04-fdb-sim.pdf), sharing the stage with people whose work shaped how I think about distributed systems.

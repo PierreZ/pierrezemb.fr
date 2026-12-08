@@ -5,6 +5,8 @@ date = 2025-10-02
 path = "posts/from-arc-to-box-one-deref-bound"
 [taxonomies]
 tags = ["rust", "foundationdb", "programming", "metaprogramming"]
+[extra]
+slot = 39
 +++
 
 While working on [FoundationDB-rs](https://github.com/foundationdb-rs/foundationdb-rs), I hit a design problem that seemed like it would require complex trait gymnastics. I had two transaction types with identical APIs but different ownership semantics, and I needed functions to accept both. The solution turned out to be embarrassingly simple. It was already implemented.

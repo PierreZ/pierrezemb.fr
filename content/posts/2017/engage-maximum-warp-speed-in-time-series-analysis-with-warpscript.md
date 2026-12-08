@@ -4,6 +4,7 @@ description = "An introduction to WarpScript, the stack-oriented language behind
 date = "2017-10-08T20:43:05.198Z"
 path = "posts/engage-maximum-warp-speed-in-time-series-analysis-with-warpscript"
 [extra]
+slot = 3
 canonical= "https://medium.com/@PierreZ/engage-maximum-warp-speed-in-time-series-analysis-with-warpscript-c97a9f4a0016"
 [taxonomies]
 tags= ["database", "timeseries", "analytics", "performance"]

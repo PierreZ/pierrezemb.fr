@@ -7,6 +7,8 @@ description = "Two podcast episodes—one from Oxide and one from Antithesis—o
 draft = false
 [taxonomies]
 tags = ["distributed-systems", "debugging", "correctness", "podcasts", "simulation"]
+[extra]
+slot = 35
 +++
 
 I was listening to a couple of podcasts the other day and stumbled across two episodes that were so compelling I had to stop my chores and listen. They dive into corners of software engineering that most developers barely think about; not because they’re unimportant, but because they appear in the hard corners of engineering:

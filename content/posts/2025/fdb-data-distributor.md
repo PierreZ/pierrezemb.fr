@@ -5,6 +5,8 @@ date = 2025-03-07T00:00:00+01:00
 path = "posts/fdb-data-distributor"
 [taxonomies]
 tags = ["foundationdb", "debugging", "distributed-systems", "database", "storage"]
+[extra]
+slot = 27
 +++
 
 FoundationDB is a powerful, distributed database designed to handle massive workloads with high consistency guarantees. At its core, the **Data Distributor** plays a critical role in determining how shards are distributed across the cluster to maintain load balance and resilience.

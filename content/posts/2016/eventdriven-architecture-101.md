@@ -4,6 +4,7 @@ description = "An introduction to event-driven architecture: queue messaging sys
 date = "2016-05-13T17:19:23.788Z"
 path = "posts/eventdriven-architecture-101"
 [extra]
+slot = 2
 canonical = "https://medium.com/@PierreZ/event-driven-architecture-101-d8e13cc4c656"
 [taxonomies]
 tags= ["architecture", "messaging", "distributed-systems", "design"]

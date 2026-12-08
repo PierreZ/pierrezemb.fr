@@ -5,6 +5,8 @@ date = "2020-07-30T07:24:27+01:00"
 path = "posts/notes-about-raft"
 [taxonomies]
 tags= ["distributed-systems", "consensus", "raft", "algorithms", "notes"]
+[extra]
+slot = 15
 +++
 
 ![raft_image](/images/notes-about-raft/raft.png)

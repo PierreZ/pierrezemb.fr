@@ -5,6 +5,8 @@ date= 2024-03-12T00:37:27+01:00
 path = "posts/automatic-txn-fdb-730"
 [taxonomies]
 tags= ["database", "distributed-systems", "transactions", "foundationdb", "storage"]
+[extra]
+slot = 23
 +++
 
 I have been working around [FoundationDB](https://foundationdb.org) for several years now, and the new upcoming version is fixing one of the most evil and painful caveats you can deal with when writing layers: `commit_unknown_result`.

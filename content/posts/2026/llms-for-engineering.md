@@ -6,6 +6,8 @@ path = "posts/llms-for-engineering"
 draft = false
 [taxonomies]
 tags = ["llm", "software-engineering", "rust", "testing"]
+[extra]
+slot = 45
 +++
 
 In a few months, I went from skeptic to heavy user. Claude Code is now part of my daily workflow, both for my personal projects and at Clever Cloud where I help teams adopt these tools. I keep having the same conversation: colleagues ask how I use it, what works, what doesn't. This post captures what I tell them.

@@ -6,6 +6,8 @@ path = "posts/diving-into-hbase-memstore"
 draft = false
 [taxonomies]
 tags = ["database", "storage", "distributed-systems", "hbase", "performance", "diving-into"]
+[extra]
+slot = 10
 +++
 
 ![hbase image](/images/hbase-data-model/hbase.jpg)

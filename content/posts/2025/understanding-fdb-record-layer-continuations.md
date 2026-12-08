@@ -6,6 +6,8 @@ date = 2025-06-03T00:30:00+02:00
 path = "posts/understanding-fdb-record-layer-continuations"
 [taxonomies]
 tags = ["foundationdb", "record-layer", "java", "database", "continuation", "pagination", "distributed-systems" ]
+[extra]
+slot = 32
 +++
 
 ## Introducing the FoundationDB Record Layer

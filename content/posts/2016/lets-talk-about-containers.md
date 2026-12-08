@@ -4,6 +4,7 @@ description = "A look at what containers actually are, from Docker's write-once-
 date = "2016-01-04T18:52:19.698Z"
 path = "posts/lets-talk-about-containers"
 [extra]
+slot = 1
 canonical = "https://medium.com/@PierreZ/let-s-talk-about-containers-1f11ee68c470"
 [taxonomies]
 tags= ["containers", "docker", "security", "infrastructure"]

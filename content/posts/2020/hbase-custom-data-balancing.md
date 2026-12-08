@@ -4,6 +4,7 @@ description = "In today’s blogpost, we’re going to take a look at our upstre
 date = "2020-02-14T10:24:27+01:00"
 path = "posts/hbase-custom-data-balancing"
 [extra]
+slot = 13
 canonical = "https://www.ovh.com/blog/contributing-to-apache-hbase-custom-data-balancing/"
 [taxonomies]
 tags= ["database", "distributed-systems", "hbase", "performance", "opensource"]

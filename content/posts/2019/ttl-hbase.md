@@ -5,6 +5,8 @@ date = "2019-05-27T22:07:11+02:00"
 path = "posts/ttl-hbase"
 [taxonomies]
 tags= ["database", "hbase", "storage", "expiration"]
+[extra]
+slot = 8
 +++
 
 <header class="row text-center header">

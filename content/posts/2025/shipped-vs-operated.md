@@ -6,6 +6,8 @@ description = "The difference between shipped and operated software is the diffe
 draft = false
 [taxonomies]
 tags = ["distributed-systems", "operation"]
+[extra]
+slot = 36
 +++
 
 > **Summary:** The difference between shipped and operated software is the difference between something you can run and forget, and something that demands ongoing, hands-on care. Choosing the former protects your team’s focus and sanity.

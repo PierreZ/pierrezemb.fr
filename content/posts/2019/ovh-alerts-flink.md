@@ -4,6 +4,7 @@ description = "How OVH built Beacon, an Apache Flink pipeline handling alert ded
 date = "2019-02-03T15:37:27+01:00"
 path = "posts/ovh-alerts-flink"
 [extra]
+slot = 7
 canonical = "https://www.ovh.com/fr/blog/handling-ovhs-alerts-with-apache-flink/"
 [taxonomies]
 tags= ["streaming", "flink", "monitoring", "distributed-systems"]

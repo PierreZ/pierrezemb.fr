@@ -6,6 +6,8 @@ path = "posts/diving-into-foundationdb-simulation"
 draft = false
 [taxonomies]
 tags = ["foundationdb", "testing", "simulation", "deterministic", "distributed-systems", "diving-into"]
+[extra]
+slot = 40
 +++
 
 > [Diving Into](/tags/diving-into/) is a blogpost series where we are digging a specific part of the project's codebase. In this episode, we will dig into the implementation behind FoundationDB's simulation framework.

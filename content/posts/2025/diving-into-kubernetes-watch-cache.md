@@ -5,6 +5,8 @@ date = 2025-11-12
 path = "posts/diving-into-kubernetes-watch-cache"
 [taxonomies]
 tags = ["diving-into", "kubernetes", "distributed-systems", "etcd", "caching"]
+[extra]
+slot = 41
 +++
 
 ---

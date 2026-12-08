@@ -6,6 +6,8 @@ path = "posts/reverse-number-scanning"
 draft = false
 [taxonomies]
 tags = ["database", "performance", "optimization", "storage", "distributed-systems"]
+[extra]
+slot = 28
 +++
 
 Ordered key-value stores like HBase, FoundationDB or RocksDB store keys in lexicographical order. When getting the latest version or most recent events, this ordering often requires scanning through all values in reverse order. While this works, it can become a performance bottleneck, especially in distributed systems. Let's explore a simple yet powerful optimization technique that I've been using recently 🚀

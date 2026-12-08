@@ -5,6 +5,8 @@ date = "2020-01-30T10:24:27+01:00"
 path = "posts/notes-about-foundationdb"
 [taxonomies]
 tags= ["distributed-systems", "foundationdb", "storage", "database", "notes"]
+[extra]
+slot = 12
 +++
 
 ![fdb image](/images/notes-about-foundationdb/fdb-white.jpg)

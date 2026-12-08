@@ -5,6 +5,8 @@ date = 2025-04-18T11:12:12+02:00
 path = "posts/simulation-driven-development"
 [taxonomies]
 tags = ["distributed-systems", "testing", "reliability", "simulation", "deterministic"]
+[extra]
+slot = 30
 +++
 
 This article has been translated from my original French presentation at the upcoming Devoxx France 2025, titled "[What if we embraced simulation-driven development?](https://docs.google.com/presentation/d/1xm4yNGnV2Oi8Lk3ZHEvg4aDMNEFieSmW06CkItCigSc/edit?usp=sharing)".

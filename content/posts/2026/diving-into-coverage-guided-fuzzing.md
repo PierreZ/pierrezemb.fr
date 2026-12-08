@@ -5,6 +5,8 @@ date = 2026-03-23
 path = "posts/diving-into-coverage-guided-fuzzing"
 [taxonomies]
 tags = ["rust", "fuzzing", "testing", "simulation", "diving-into"]
+[extra]
+slot = 49
 +++
 
 > [Diving Into](/tags/diving-into/) is a blogpost series where we are digging a specific part of the project's codebase. In this episode, we will dig into the implementation behind coverage-guided fuzzing.

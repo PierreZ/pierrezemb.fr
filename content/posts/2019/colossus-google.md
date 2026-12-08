@@ -5,6 +5,8 @@ date= "2019-08-04T15:07:11+02:00"
 path = "posts/colossus-google"
 [taxonomies]
 tags = ["storage", "distributed-systems", "google", "filesystem", "hadoop"]
+[extra]
+slot = 9
 +++
 
 In the last few months, there has been numerous blogposts about the end of the Hadoop-era. It is true that:

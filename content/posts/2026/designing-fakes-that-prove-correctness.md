@@ -6,6 +6,8 @@ path = "posts/designing-fakes-that-prove-correctness"
 draft = false
 [taxonomies]
 tags = ["testing", "simulation", "distributed-systems", "software-engineering", "rust"]
+[extra]
+slot = 52
 +++
 
 "I'm not going to write a PostgreSQL fake."

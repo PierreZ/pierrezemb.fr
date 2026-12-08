@@ -5,6 +5,8 @@ date = 2025-09-08
 path = "posts/testing-prevention-vs-discovery"
 [taxonomies]
 tags = ["testing", "simulation", "deterministic", "llm", "foundationdb"]
+[extra]
+slot = 37
 +++
 
 While working on [moonpool](https://github.com/PierreZ/moonpool), my hobby project for studying and backporting FoundationDB's low-level engineering concepts (actor model, deterministic simulation, network fault injection), Claude Code did something remarkable: it found a bug I didn't know existed on its own. Not through traditional testing, but through active exploration of edge cases I hadn't considered.

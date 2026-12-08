@@ -5,6 +5,8 @@ date = "2021-01-11T00:24:27+01:00"
 path = "posts/notes-about-etcd"
 [taxonomies]
 tags= ["distributed-systems", "etcd", "storage", "consensus", "notes"]
+[extra]
+slot = 19
 +++
 
 ![etcd image](/images/notes-about-etcd/images/etcd.png)

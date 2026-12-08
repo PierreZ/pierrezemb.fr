@@ -5,6 +5,8 @@ date = 2025-09-24
 path = "posts/practical-guide-to-application-metrics"
 [taxonomies]
 tags = ["observability", "metrics", "monitoring", "distributed-systems"]
+[extra]
+slot = 38
 +++
 
 I keep having the same conversation with junior developers. They're building their first production service, and they ask: "Where should I put metrics in my application?" Then, inevitably: "What should I actually measure?"

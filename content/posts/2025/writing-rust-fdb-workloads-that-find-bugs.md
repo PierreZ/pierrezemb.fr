@@ -5,6 +5,8 @@ date = 2025-12-09
 path = "posts/writing-rust-fdb-workloads-that-find-bugs"
 [taxonomies]
 tags = ["foundationdb", "rust", "testing", "simulation", "deterministic", "distributed-systems"]
+[extra]
+slot = 42
 +++
 
 After [one trillion CPU-hours of simulation testing](/posts/diving-into-foundationdb-simulation/), FoundationDB has been stress-tested under conditions far worse than any production environment. Network partitions, disk failures, Byzantine faults. FDB handles them all. **But what about your code?** Your layer sits on top of FDB. Your indexes, your transaction logic, your retry handling. How do you know it survives chaos?
