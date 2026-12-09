@@ -19,6 +19,13 @@
 <div class="prose">{{ section.content | safe }}</div>
 {%- endif %}
 
+{#- Drafts only exist in the build with --drafts, so this never renders in production. -#}
+{%- set proposed = section.pages | filter(attribute="draft", value=true) | sort(attribute="date") | reverse %}
+{%- if proposed | length > 0 %}
+<div class="loghead"><h2>proposed</h2><span class="m">{{ proposed | length }} draft{{ proposed | length | pluralize }}</span></div>
+{{ m::log(pages=proposed) }}
+{%- endif %}
+
 {%- for year in chosen | map(attribute="year") | unique | sort | reverse %}
 {%- set yp = chosen | filter(attribute="year", value=year) | sort(attribute="extra.slot") | reverse %}
 {%- set hi = yp | first %}

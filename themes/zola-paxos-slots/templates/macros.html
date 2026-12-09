@@ -15,10 +15,10 @@
 
 {# One log row: ISO date, title, reading time, slot number in the gutter. #}
 {%- macro row(p) -%}
-<li><time datetime="{{ p.date | date(format='%Y-%m-%d') }}">{{ p.date | date(format="%Y-%m-%d") }}</time><a href="{{ p.permalink | safe }}">{{ p.title }}</a><span class="aux">{{ p.reading_time }} min</span><span class="seq">{{ p.extra.slot }}</span></li>
+<li><time datetime="{{ p.date | date(format='%Y-%m-%d') }}">{{ p.date | date(format="%Y-%m-%d") }}</time><a href="{{ p.permalink | safe }}">{{ p.title }}</a><span class="aux">{{ p.reading_time }} min</span><span class="seq">{{ p.extra.slot | default(value="?") }}</span></li>
 {%- endmacro row -%}
 
-{# A list of chosen slots. `pages` must only hold pages with extra.slot. #}
+{# A list of log rows. A page without extra.slot (a draft) shows "?" in the gutter. #}
 {%- macro log(pages) -%}
 <ol class="log" data-replicated>
 {%- for p in pages %}
