@@ -14,7 +14,7 @@ tags = ["moonpool", "rust", "simulation", "deterministic", "testing", "distribut
 - December 2025, in [my 2025 year in review](/posts/2025-year-in-review/): "Maybe it becomes something others can use. Maybe it stays a hobby project."
 - May 2026, in [my BugBash 2026 retrospective](/posts/bugbash-2026/): "my own hobby-grade DST framework in Rust"
 
-If you are new to **deterministic simulation testing** (DST), the idea is to run a whole distributed system inside a single thread, where the simulator owns the time, the network, the disks and the randomness. Everything comes from one seed, so a failing run can be replayed exactly, and thousands of seeds discover the **unknown unknowns**, the combinations of faults and timings that nobody thought about. I wrote more about it in [What if we embraced simulation-driven development?](/posts/simulation-driven-development/) and in [So, You Want to Learn More About Deterministic Simulation Testing?](/posts/learn-about-dst/).
+If you are new to **deterministic simulation testing** (DST), the idea is to run a whole distributed system inside a single thread, where the simulator owns the time, the network, the disks and the randomness. Everything comes from one seed, so a failing run can be replayed exactly, and thousands of seeds discover the **unknown unknowns**, the combinations of faults and timings that nobody thought about. I wrote more about it in [What if we embraced simulation-driven development?](/posts/simulation-driven-development/) and in [So, You Want to Learn More About Deterministic Simulation Testing?](/posts/learn-about-dst/), and the rest is under the [simulation tag](/tags/simulation/).
 
 The project started in 2025, when I came back from BugBash 2025 and wanted to learn several things:
 
@@ -64,7 +64,7 @@ Did you know that on Linux, a retried `fsync` can return success for bytes that 
 
 Did you know that a TCP connection can stay silent for [more than 15 minutes](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/) while both ends look alive? The network provider does that too, and a request without a timeout hangs as soon as a seed draws a black hole on its connection.
 
-The simulator also partitions nodes, flips bits, corrupts data and reboots processes, and the [full list](https://pierrez.github.io/moonpool/faults/) is on the site. With [**swarm testing**](https://www.youtube.com/watch?v=wzfC7Q-xNik), each seed switches off a random subset of these faults, because faults that are all enabled a little crowd each other out.
+The simulator also partitions nodes, flips bits, corrupts data and reboots processes, and the [full list](https://pierrez.github.io/moonpool/faults/) is on the site. With [**swarm testing**](https://www.youtube.com/watch?v=wzfC7Q-xNik), each seed switches off a random subset of these faults, because when every fault is enabled at the same time, one fault hides the bugs of another. A partition that keeps cutting a connection never lets it stay slow long enough to show a bug.
 
 ## Hinting the simulation
 
@@ -128,6 +128,8 @@ first seed
      ├─ reload save 2, new seed C  dies on floor 3
      └─ reload save 2, new seed D  finds the key of floor 3, and so on
 ```
+
+This only works because the simulation is deterministic: replaying the same seed always gives the same run, so a save is nothing more than a seed and a position in it.
 
 This is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
 
