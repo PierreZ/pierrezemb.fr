@@ -36,23 +36,25 @@ Other parts of Clever Cloud started to use Moonpool, like [Sōzu](https://github
 
 I really like the design of [turmoil](https://github.com/tokio-rs/turmoil) and [madsim](https://github.com/madsim-rs/madsim), and both are deterministic and seeded like Moonpool. They try to hide the simulation from the code under test: turmoil gives you its own network types, and madsim swaps tokio and some patched crates behind a `--cfg madsim` flag, so the code does not know that it is simulated. Moonpool takes the opposite bet, the code knows about the simulation and collaborates with it.
 
-That bet has a cost, because the software has to be written on top of **Providers**, six traits for time, tasks, network, randomness, storage and system counters, and code that bypasses them is not simulated. We were rewriting everything at Clever Cloud anyway, so the price was already paid. In exchange, the same function runs on `TokioProviders` in production and on `SimProviders` in a test:
+That bet has a cost, because the software has to be written on top of **Providers**, six traits for time, tasks, network, randomness, storage and system counters, and code that bypasses them is not simulated. We were rewriting everything at Clever Cloud anyway, so the price was already paid. In exchange, each provider has two worlds:
+
+| Provider | Production | Simulation |
+|---|---|---|
+| Time | the system clock | a clock that jumps to the next event |
+| Task | Tokio tasks | one thread, order from the seed |
+| Network | TCP sockets | connections in memory, with faults |
+| Random | the system source | the seed |
+| Storage | files | a disk in memory, with a crash model |
+| System | CPU and disk counters | counters of the simulated machine |
+
+The code between the two worlds is the same, and only the caller picks one:
 
 ```rust
-async fn fetch_with_retry<P: Providers>(providers: &P, max_attempts: u32) -> Result<u32, String> {
-    let time = providers.time();
-    let random = providers.random();
-    // every sleep and every random draw goes through a provider,
-    // so the simulator owns the clock and the seed
-    // ...
-}
-
-// production
-let result = runtime.block_on(fetch_with_retry(&TokioProviders::new(), 5));
-
-// simulation, inside a Workload
-let result = fetch_with_retry(ctx.providers(), 5).await;
+fetch_with_retry(&TokioProviders::new(), 5).await;   // production
+fetch_with_retry(ctx.providers(), 5).await;          // simulation
 ```
+
+The [providers page](https://pierrez.github.io/moonpool/providers/) of the site shows the whole function.
 
 You can write your own provider or any [fake](/posts/why-fakes-beat-mocks-and-testcontainers/), and the traits have local variants for `!Send` code, so the same code runs on tokio and on [compio](https://compio.rs/).
 
@@ -81,8 +83,12 @@ if result.is_ok() && buggify!() {
 The second example is `shard!`, where the code declares which replicas hold a shard and what it tolerates, and declares it again when the shard moves:
 
 ```rust
+// three hosts hold the shard, it survives one host down and one copy lost
+let hosts = vec![Replica::new("10.0.1.1"), Replica::new("10.0.1.2"), Replica::new("10.0.1.3")];
+let r1 = Replication::tolerates(hosts, 1, 1);
+
 shard!("journal/orders", current = r1);              // stable
-shard!("journal/orders", current = r1, next = r2);   // moving
+shard!("journal/orders", current = r1, next = r2);   // moving to other hosts
 ```
 
 Once a shard is declared, every destructive fault keeps it alive and durable, so the simulator can kill and wipe replicas up to the edge of what the shard tolerates, and it never destroys more copies than the system is supposed to survive.
@@ -99,27 +105,38 @@ The code names a moment and never a fault. The simulator decides if the process 
 
 ## Guiding the simulation
 
-Some bugs need a sequence of rare events, and no single seed produces it. Moonpool has a small example for this, a **maze** with 4 locks, where each lock sits behind 5 nested random gates that each pass 5% of the time. One try opens a lock once in 3.2 million, and the bug needs the 4 locks open in the same run, so random seeds alone never find it.
+Imagine finishing a video game by pressing random buttons, where every death sends you back to the very beginning. The chances multiply and you never see the end, so nobody plays like that: you save after each hard part, and when you die you reload the save.
 
-The idea that solves it is that the random stream of a run is counted. Every decision of the simulation is a draw on one seeded stream, the scheduling of the tasks included, so "seed 42 after 1000 draws" is an exact position in a run. Each gate of the maze carries an `assert_sometimes_each!`, and when a run passes a gate that no run passed before, the explorer records the draw count. It then starts new timelines that replay the same seed up to this draw and **reseed** the stream there, so they share the same past and get a different future:
+Moonpool does the same thing with a simulation. The example is a dungeon with 10 floors, where a player walks at random and needs the hidden key of each floor to go down. Finding a key is the equivalent of a save point, and the code says so with a macro:
 
-```text
-root seed 42
-  └─ passes a new gate at draw 1000
-       ├─ replay to 1000, then reseed to A
-       ├─ replay to 1000, then reseed to B ── opens the lock
-       └─ replay to 1000, then reseed to C
+```rust
+if Self::random_bool(KEY_FIND_P) {
+    self.game.grant_key();
+    assert_sometimes!(true, KEY_FOUND_MSGS[lvl]);
+}
 ```
 
-A timeline that went further is a better starting point than a fresh seed, so the search goes one gate further each time. The whole path to the bug is one line of text like `151@8837201 -> 80@1293847 -> 42@9918273`, and anyone can replay it. The site explains [how the search works](https://pierrez.github.io/moonpool/search/), and you can watch the explorer go down [a dungeon](https://pierrez.github.io/moonpool/search/dungeon/) in your browser.
+The first time an `assert_sometimes!` passes, the explorer saves the game. To reload a save, it replays the same seed up to that point, then it switches to a new seed, which is the **reseed**. Each reload is a new **timeline** with the same past and a different future:
 
-We also use code coverage to decide when a run ends: `until_coverage_stable(10, 5000)` runs until every `assert_sometimes!` has fired and the code coverage has not grown for 10 consecutive seeds, with a cap at 5000.
+```text
+seed 1
+ ● finds the key of floor 1        <- assert_sometimes! passes: save 1
+ ├─ reload save 1, new seed A      dies on floor 2
+ ├─ reload save 1, new seed B      dies on floor 2
+ └─ reload save 1, new seed C
+     ● finds the key of floor 2    <- assert_sometimes! passes: save 2
+     ├─ reload save 2, new seed D  dies on floor 3
+     └─ reload save 2, new seed E  finds the key of floor 3, and so on
+```
+
+A save costs almost nothing, because every random decision of a run is a **draw** from the seed, and the save is only the number of draws made so far. This is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
+
+The dungeon runs in your browser, with the real explorer compiled to wasm. Over 2,000 runs, new seeds alone never leave floor 1, and the explorer goes down to floor 5. Does your seed find the treasure on floor 10? **[Pick a seed and watch the timelines grow](https://pierrez.github.io/moonpool/search/dungeon/)**.
 
 ## Paxos, a new hobby
 
-Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://github.com/PierreZ/paros) to learn Paxos, with the same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
+Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://github.com/PierreZ/paros) to learn Paxos and to try to implement [Compartmentalized Paxos](https://mwhittaker.github.io/publications/compartmentalized_paxos.html) and a full service on top of it. I try to apply same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
 
-Paros runs on Moonpool and it is its most demanding user. It is the project that asked for `moonpool-walk`, and it is the one that showed me a recovery bug hiding behind a moment I had never named with `hint!`. Paros is definitely hobby-grade.
 
 <!--
 LEFTOVERS FOR THE TWO SECTIONS ABOVE (already drafted)
