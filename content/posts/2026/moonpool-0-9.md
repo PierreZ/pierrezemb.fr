@@ -8,44 +8,150 @@ draft = true
 tags = ["moonpool", "rust", "simulation", "deterministic", "testing", "distributed-systems", "personal"]
 +++
 
+Moonpool, my deterministic simulation testing framework for Rust, is now in 0.9.0, and I am very happy to say that it moved from hobby-grade to useful to other people. This is an important milestone for me, so it is time to share a bit more about it. After all, I have been teasing Moonpool on this blog for more than a year:
+
+- September 2025, in [Testing: prevention vs discovery](/posts/testing-prevention-vs-discovery/): "Moonpool is definitely hobby-grade"
+- December 2025, in [my 2025 year in review](/posts/2025-year-in-review/): "Maybe it becomes something others can use. Maybe it stays a hobby project."
+- May 2026, in [my BugBash 2026 retrospective](/posts/bugbash-2026/): "my own hobby-grade DST framework in Rust"
+
+If you are new to **deterministic simulation testing** (DST), the idea is to run a whole distributed system inside a single thread, where the simulator owns the time, the network, the disks and the randomness. It injects faults like partitions, crashes and slow disks, and because everything comes from one seed, a failing run can be replayed exactly as many times as you need to debug it. The most important part is that it discovers the **unknown unknowns**: the tests we write only cover the failures we already imagined, and a simulator running thousands of seeds finds the combinations of faults and timings that nobody thought about. I explained why I think it matters in [What if we embraced simulation-driven development?](/posts/simulation-driven-development/), and I collected the talks and papers that taught me in [So, You Want to Learn More About Deterministic Simulation Testing?](/posts/learn-about-dst/).
+
+The project started in 2025, when I came back from BugBash 2025 and wanted to learn several things:
+
+- how [FoundationDB's simulation framework](/posts/diving-into-foundationdb-simulation/) works,
+- how TigerBeetle's simulation framework works,
+- how Antithesis can guide a simulation.
+
+So I did something classical, Claude, Codex and I built one from the ground up. LLMs wrote the code, and I still learned a lot by building that kind of software from scratch, which is the subject of [If the LLM Writes the Code, How Do We Still Learn?](/posts/how-do-we-still-learn/). It stayed a personal project for a while, and then something changed at Clever Cloud that gave Moonpool a boost.
+
+## Rewrite Clever Cloud in Rust, make no mistake
+
+Early 2026, Clever Cloud decided to rewrite every part of its software in Rust, to get rid of the legacy accumulated since the company was founded more than 15 years ago. The project is called **Axo**, and as [our 2026 recap](https://www.clever.cloud/blog/company/2026/12/04/whats-new-on-clever-cloud-2026/) puts it, it is the most important project of the year and also the least visible. Axo started serving part of our API this summer, then the entire legacy API, with the same endpoints, the same requests and the same responses, and only a handful of services are still left to migrate. Quentin Adam, our CEO, explained the reasoning [on Underscore_](https://www.clever.cloud/blog/company/2026/09/07/quentin-adam-on-underscore_-how-do-you-industrialize-ai-in-software-development/): the constraints of Rust and the precise feedback of its compiler make a very effective feedback loop for AI agents, and the value moves from writing code to specifications, architecture and testing.
+
+Rewriting every part of a software is an opportunity to improve its testing, so we decided to use simulation to improve the quality of Axo, and it was a major success. LLMs love that [feedback loop](/posts/llms-for-engineering/#feedback-loops), and simulation found several bugs in our control plane and helped new parts of Clever Cloud to be more resilient.
+
+Other parts of Clever Cloud started to use Moonpool, like [Sōzu](https://github.com/sozu-proxy/sozu), our load balancer, and [Magnetar](https://github.com/CleverCloud/magnetar), our new sans-I/O Pulsar client. At that point, Moonpool could not stay a hobby-grade project.
+
+## Moonpool Providers
+
+I really like the design of [turmoil](https://github.com/tokio-rs/turmoil) and [madsim](https://github.com/madsim-rs/madsim), and both are deterministic and seeded like Moonpool. They try to hide the simulation from the code under test: turmoil gives you its own network types, and madsim swaps tokio and some patched crates behind a `--cfg madsim` flag, so the code does not know that it is simulated. Moonpool takes the opposite bet, the code knows about the simulation and collaborates with it.
+
+That bet has a cost, because the software has to be written on top of **Providers**, six traits for time, tasks, network, randomness, storage and system counters, and code that bypasses them is not simulated. We were rewriting everything at Clever Cloud anyway, so the price was already paid. In exchange, the same function runs on `TokioProviders` in production and on `SimProviders` in a test:
+
+```rust
+async fn fetch_with_retry<P: Providers>(providers: &P, max_attempts: u32) -> Result<u32, String> {
+    let time = providers.time();
+    let random = providers.random();
+    // every sleep and every random draw goes through a provider,
+    // so the simulator owns the clock and the seed
+    // ...
+}
+
+// production
+let result = runtime.block_on(fetch_with_retry(&TokioProviders::new(), 5));
+
+// simulation, inside a Workload
+let result = fetch_with_retry(ctx.providers(), 5).await;
+```
+
+You can write your own provider or any [fake](/posts/why-fakes-beat-mocks-and-testcontainers/), and the traits have local variants for `!Send` code, so the same code runs on tokio and on [compio](https://compio.rs/).
+
+## Injecting faults to discover unknown unknowns
+
+Every I/O goes through a provider, so the simulated providers can fail in ways you did not know your code had to handle. This is where the unknown unknowns come from.
+
+Do you know that on Linux, a retried `fsync` can return success for bytes that never reached the disk? PostgreSQL discovered it in 2018, it is called [fsyncgate](https://danluu.com/fsyncgate/), and the storage provider of Moonpool fails the same way.
+
+Do you know that a TCP connection can stay silent for [more than 15 minutes](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/) while both ends look alive? The network provider does that too, and a request without a timeout hangs on the first seed that draws it.
+
+The simulator also partitions nodes, flips bits, corrupts data, fills disks and reboots processes, with or without their disk, and the [full list](https://pierrez.github.io/moonpool/faults/) is on the site. With [**swarm testing**](https://www.youtube.com/watch?v=wzfC7Q-xNik), each seed switches off a random subset of these faults, because faults that are all enabled a little crowd each other out.
+
+## Hinting the simulation
+
+Because the code knows about the simulation, it can give it hints. The first example comes straight from FoundationDB, where most bugs hide in error handlers, timeouts and retry loops, the code that only runs when something goes wrong. With [`buggify!`](https://transactional.blog/simulation/buggify), the code places a fault point on a path that normally succeeds:
+
+```rust
+let result = connection.send(message).await;
+if result.is_ok() && buggify!() {
+    // force the caller through its error handling
+    return Err(Error::io("buggified send failure"));
+}
+```
+
+The second example is `shard!`, where the code declares which replicas hold a shard and what it tolerates, and declares it again when the shard moves:
+
+```rust
+shard!("journal/orders", current = r1);              // stable
+shard!("journal/orders", current = r1, next = r2);   // moving
+```
+
+Once a shard is declared, every destructive fault keeps it alive and durable, so the simulator can kill and wipe replicas up to the edge of what the shard tolerates, and it never destroys more copies than the system is supposed to survive.
+
+The third one is `hint!`, for the moments where the storage and the network have to stay synchronized. When a batch is synced to disk and its acknowledgements are not sent yet, the window is one await wide, and random reboots almost never land on it. The code knows where that window is, so it names it:
+
+```rust
+storage.sync().await?;
+hint!("batch durable, not sent").await;
+send(messages).await;
+```
+
+The code names a moment and never a fault. The simulator decides if the process is rebooted there, and a reboot at this point loses the unsynced bytes and the unsent messages at once. All three macros do nothing in production.
+
+## Guiding the simulation
+
+Some bugs need a sequence of rare events, and no single seed produces it. Moonpool has a small example for this, a **maze** with 4 locks, where each lock sits behind 5 nested random gates that each pass 5% of the time. One try opens a lock once in 3.2 million, and the bug needs the 4 locks open in the same run, so random seeds alone never find it.
+
+The idea that solves it is that the random stream of a run is counted. Every decision of the simulation is a draw on one seeded stream, the scheduling of the tasks included, so "seed 42 after 1000 draws" is an exact position in a run. Each gate of the maze carries an `assert_sometimes_each!`, and when a run passes a gate that no run passed before, the explorer records the draw count. It then starts new timelines that replay the same seed up to this draw and **reseed** the stream there, so they share the same past and get a different future:
+
+```text
+root seed 42
+  └─ passes a new gate at draw 1000
+       ├─ replay to 1000, then reseed to A
+       ├─ replay to 1000, then reseed to B ── opens the lock
+       └─ replay to 1000, then reseed to C
+```
+
+A timeline that went further is a better starting point than a fresh seed, so the search goes one gate further each time. The whole path to the bug is one line of text like `151@8837201 -> 80@1293847 -> 42@9918273`, and anyone can replay it. The site explains [how the search works](https://pierrez.github.io/moonpool/search/), and you can watch the explorer go down [a dungeon](https://pierrez.github.io/moonpool/search/dungeon/) in your browser.
+
+We also use code coverage to decide when a run ends: `until_coverage_stable(10, 5000)` runs until every `assert_sometimes!` has fired and the code coverage has not grown for 10 consecutive seeds, with a cap at 5000.
+
+## Paxos, a new hobby
+
+Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://github.com/PierreZ/paros) to learn Paxos, with the same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
+
+Paros runs on Moonpool and it is its most demanding user. It is the project that asked for `moonpool-walk`, and it is the one that showed me a recovery bug hiding behind a moment I had never named with `hint!`. Paros is definitely hobby-grade.
+
 <!--
-SECTION 1: THE HOBBY TRAIL
+LEFTOVERS FOR THE TWO SECTIONS ABOVE (already drafted)
 
-Purpose: your personal stake, and the release announced in the first paragraph.
-
-Main ideas:
-- Moonpool 0.9.0 is out. Say it early, then tell the story.
-- You called it a hobby four times, with dates:
-  - Sept 2025, /posts/testing-prevention-vs-discovery/: "Moonpool is definitely hobby-grade"
-  - Dec 2025, /posts/2025-year-in-review/: "Maybe it becomes something others can use. Maybe it stays a hobby project."
-  - May 2026, /posts/bugbash-2026/: "my own hobby-grade DST framework in Rust"
-  - 2026-11-15, moonpool commit 8134be33: the README stops saying hobby-grade
-- Why you started: learning how FoundationDB and TigerBeetle do DST, inspiration
-  from the Antithesis folks. Link /posts/diving-into-foundationdb-simulation/.
-
-Only you can provide: how it felt to have a framework nobody else used.
-
-Nuance: the API is still unstable, no backward-compatibility policy. Say it plainly here.
-
-Transition: what changed between May and November?
+- 2026-11-15, moonpool commit 8134be33: the README stops saying hobby-grade. It can be the
+  fourth item of the quote list, or the last sentence of the Clever Cloud section.
+- Nuance to say plainly somewhere early: the API is still unstable, there is no
+  backward-compatibility policy.
+- The Underscore_ article says every GitLab commit can go through simulation, with a report
+  and an issue opened on failure. It fits in the paragraph about Axo and simulation.
+- Only you can provide: how it felt to have a framework nobody else used.
 -->
 
 <!--
-SECTION 2: OTHER PEOPLE'S CODE
+NOT PLACED IN THE CURRENT OUTLINE: OTHER PEOPLE'S CODE
 
-Purpose: show moonpool is used for real work, and that you are happy about it.
+Purpose: show what "useful to other people" means with evidence. The section above already
+names Axo, Sozu and Magnetar, so this one does not introduce them again, it shows what they
+do with moonpool.
 
-Evidence (all public):
+Main ideas and evidence (all public):
 - Sozu (https://github.com/sozu-proxy/sozu): moonpool became its only UDP simulator
   on 2026-06-29 (d3e93b76), then an H2 core simulation (#1485), swarm testing (#1306),
   backend selection (#1710), a simulation-sweep workflow.
-- Magnetar (https://github.com/CleverCloud/magnetar), sans-I/O Pulsar client, on moonpool
-  since May 2026: a daily sweep files one issue per failing seed, and every PR replays
-  known failing seeds (ADR-0047). "I can't repro is not a close reason."
+- Magnetar (https://github.com/CleverCloud/magnetar), on moonpool since May 2026: a daily
+  sweep files one issue per failing seed, and every PR replays known failing seeds
+  (ADR-0047). "I can't repro is not a close reason."
 - Florentin Dubois, upstream PRs to moonpool: #113 poll_write_vectored, #116 no-progress
   detector (Magnetar pinned a [patch] to that branch while waiting), #150 build on stable
   Rust without tokio_unstable (issue #151: "adoption barrier for stable-pinned consumers").
-- Unnamed internal systems at Clever Cloud, in both the data plane and the control plane.
+  This is the real sign that it is no longer a hobby: other people fix it for their needs.
+- Other internal systems at Clever Cloud, in both the data plane and the control plane.
   One sentence, no names.
 
 TODO (waiting on Florentin): one bug a moonpool seed actually found in Sozu or Magnetar,
@@ -54,119 +160,38 @@ confirmed: the commits say review and a differential test found them.
 
 Only you can provide: the first time you saw moonpool find a bug in someone else's code.
 
-Transition, the joke: moonpool got less hobby-grade, so you needed a new hobby, and you
-started Paros (https://github.com/PierreZ/paros, 2026-06-15) to learn Paxos and push
-moonpool further. Keep it to one or two plain sentences.
-(Alternative placement suggested by Fable: just before the ending.)
--->
-
-<!--
-SECTION 3: WHAT MOONPOOL DOES DIFFERENTLY
-
-Purpose: the second subject. Fair to turmoil and madsim.
-
-Open with the fair framing: all three are deterministic and seeded, and all three ask you
-to change your code (turmoil's own net/fs types, madsim's --cfg madsim with swapped and
-patched crates, moonpool's provider traits). madsim has buggify. turmoil has a real
-filesystem model now (unstable). Say whether you used them on a real system.
-
-Then the table (checked against turmoil 0.7.2 and madsim 0.2.34, November 2026).
-Verify each cell again before publishing, especially turmoil's unreleased fs features.
-
-| | turmoil | madsim | moonpool |
-|---|---|---|---|
-| Production runtimes | tokio | tokio | tokio, compio |
-| Storage faults | torn writes, I/O errors, corruption (unstable) | none | torn, misdirected, sync and writeback errors, aimed |
-| Node faults | crash, bounce | kill, restart, pause | reboot, crash, wipe, correlated outages |
-| Gray failures | no | no | yes |
-| Hooks in the code | barriers, test-driven | buggify, one global switch | named buggify, hint!, vetoes, shard gate |
-| Guided exploration | no | no | assertions, fork-based explorer, coverage |
-| Swarm testing | no | no | yes |
-| wasm | not found | not found | yes |
-
-Three subsections, prose, one concrete example each:
-
-3a. The simulator searches
-- sometimes/always assertions as guidance, not only invariants. Book chapter
-  "Invariants vs Discovery vs Guidance". Fork-based explorer, sancov coverage.
-- Swarm testing: a random subset of fault families per seed (Sozu adopted it, #1306).
-- Link /posts/testing-prevention-vs-discovery/ for the basics instead of re-explaining.
-
-3b. The code collaborates with the simulator
-- buggify with named sites and per-seed activation (buggify_named!, set_activation).
-- hint!: "the code names a moment, it never names a fault". Contrast with FDB's
-  `if (buggify()) throw please_reboot()`. Snippet from book/src/part3-building/29-hints.md:
-    storage.sync().await?;
-    hint!("batch durable, not sent").await;
-    send(messages).await;
-  No-op in production (one thread-local read), possible kill in simulation.
-- The story: paros #488 (fix a735d31a, 2026-10-11). The moment "entry lands, metainfo
-  does not" was never named. It crashed 0 times in 2,000 seeds. A 10,000-seed hunt on an
-  unrelated branch (#478) found it by luck (witness seed 4532891387820985116), oracle
-  "matchmaker: a restart never invents or alters a registration". Naming the moment with
-  hint! made it common.
-- Reverse direction: the harness tells the simulator what not to break (HintVeto, the
-  shard gate). One sentence.
-
-3c. Faults that come from real hardware
-- fsyncgate: https://danluu.com/fsyncgate/ (Craig Ringer, 2018-03-28; Tom Lane: "Surely
-  you jest."), then https://www.usenix.org/conference/atc20/presentation/rebello (ATC 2020,
-  PostgreSQL, LMDB, LevelDB, SQLite, Redis: "none are sufficient").
-- Your journal: #569 made the simulation able to inject writeback errors, #564 fixed the
-  bug it found (a restart read a failed batch from the page cache as live). All six crash
-  loops fail without the fix.
-- Misdirection, aimed faults, replicated patterns, gray failures: one sentence.
-- Phrase as what moonpool models, not what others lack.
-
-Writing watch: no balanced antithesis ("X does this, while Y does that"). State it flat.
-
-Transition: all of this rests on the provider traits.
--->
-
-<!--
-SECTION 4: SAME CODE EVERYWHERE
-
-Purpose: the provider design, made visible.
-
-Main ideas:
-- Six provider traits (time, task, network, random, storage, system).
-- The same code runs on tokio (tokio-providers), on compio (compio-providers,
-  thread-per-core io_uring, !Send code through the Local* traits), in the simulator,
-  and in the browser.
-- wasm: with sim providers there is no syscall on the path, so a distributed system
-  compiles to wasm32. Embed the replicated register player
-  (moonpool website/site/src/pages/embed/register.astro) and invite the reader to change
-  the seed. TODO: the embed URL and how the theme handles an iframe.
-
-Nuance: code that bypasses the providers is not simulated, there is no deterministic
-hypervisor.
-
-Only you can provide: does anything run on compio in production?
+Nuance: most users are colleagues. Say it, it is still other people's code and other
+people's bugs.
 
 Transition: what 0.9 ships.
 -->
 
 <!--
-SECTION 5: WHAT 0.9 SHIPS
+NOT PLACED IN THE CURRENT OUTLINE: WHAT 0.9 SHIPS
 
 Purpose: the release, short. Not a changelog.
 
-- 393 commits since 0.8.0 (2026-07-09), 13 published crates.
+- 417 commits between the moonpool-v0.8.0 tag (2026-07-09) and moonpool-v0.9.0
+  (2026-12-08), 12 crates marked as published in the README. Recount before publishing.
 - Core: CPU and gray failures, correlated outages, aimed storage faults, hint!,
   moonpool-walk (seeded random walk over sans-I/O state machines, coverage-driven,
-  requested by paros #1199).
+  requested by paros #1199, say "requested by my Paxos project").
 - Experimental: moonpool-rpc, moonpool-journal, and the moonpool-tla prototype (check a
   run's trace against a TLA+ spec with TLC).
 - Deleted: #540 removed JWT, load balancing, the IP allow list and the metric query layer
-  because nothing used them.
+  because nothing used them, and #600 removed moonpool-hyper (hyper is not deterministic)
+  and moonpool-calibrate.
 - Link the book's "State of Moonpool" page for the rest.
+
+Transition: moonpool-walk and hint! both came from the same user, and that user is you.
 -->
 
 <!--
-SECTION 6: ENDING
+ENDING
 
-- Back to the 2025 line, plainly. No crafted closer, no summary.
-- An invitation to try it and report what breaks, as a question.
+- If the Paxos section lands well, the ending can be only the invitation, attached to it.
+- An invitation to try moonpool 0.9 and report what breaks, as a question.
+- No summary of the post, no return to the 2025 quotes (the Paxos section already did the callback).
 -->
 
 ---
