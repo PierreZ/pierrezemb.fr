@@ -62,8 +62,7 @@ There is a nice side effect. The simulated providers are fully in memory, with n
 
 Every I/O goes through a provider, so with chaos enabled, the simulated providers can fail in ways you did not know your code had to handle.
 
-Did you know that on Linux, a retried `fsync` can return success for bytes that never reached the disk? PostgreSQL discovered it in 2018, it is called [fsyncgate](https://danluu.com/fsyncgate/), and the storage provider of Moonpool fails the same way. Most of its fault model comes from TigerBeetle's storage simulator, with torn writes, misdirected writes and corrupted sectors.
-
+Did you know that on Linux, a retried `fsync` can return success for bytes that never reached the disk? PostgreSQL discovered it in 2018, it is called [fsyncgate](https://danluu.com/fsyncgate/), and the storage provider of Moonpool fails the same way.
 Did you know that a TCP connection can stay silent for [more than 15 minutes](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/) while both ends look alive? The network provider does that too, and a request without a timeout hangs as soon as a seed draws a black hole on its connection.
 
 The simulator also partitions nodes, flips bits, corrupts data and reboots processes, and the [full list](https://pierrez.github.io/moonpool/faults/) is on the site. With [**swarm testing**](https://www.youtube.com/watch?v=wzfC7Q-xNik), each seed switches off a random subset of these faults, because when every fault is enabled at the same time, one fault hides the bugs of another. A partition that keeps cutting a connection never lets it stay slow long enough to show a bug.
@@ -148,7 +147,7 @@ This is a foolish baby version of what [Antithesis](https://antithesis.com/) doe
 
 Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://pierrez.github.io/paros/) to learn Paxos and to try to implement [Compartmentalized Paxos](https://mwhittaker.github.io/publications/compartmentalized_paxos.html) and a full service on top of it. I try to apply the same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
 
-Paros is built on top of Moonpool, and building a consensus system and its journal on it means pushing Moonpool further, so 0.9 ships what Paros needed as experimental crates: `moonpool-tla` to check the trace of a run against a TLA+ specification, `moonpool-rpc` as a backport of FoundationDB's RPC, and `moonpool-journal` as an attempt to implement CLSTORE from the [Protocol-Aware Recovery paper](https://www.usenix.org/conference/fast18/presentation/alagappan) (FAST 2018), the paper that TigerBeetle built its storage on.
+Paros is built on top of Moonpool, and building a consensus system and its journal on it means pushing Moonpool further, so 0.9 ships what Paros needed as experimental crates: `moonpool-tla` to check the trace of a run against a TLA+ specification, `moonpool-rpc` as a backport of FoundationDB's RPC, and `moonpool-journal` as an attempt to implement CLSTORE from the [Protocol-Aware Recovery paper](https://www.usenix.org/conference/fast18/presentation/alagappan) (FAST 2018), the paper that TigerBeetle uses to recover from a corrupted log.
 
 I am looking forward to seeing where Paros will lead me, because I am genuinely impressed by where Moonpool has taken me, both in terms of software correctness and of knowledge.
 
