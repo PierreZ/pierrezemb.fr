@@ -54,7 +54,7 @@ fetch_with_retry(&TokioProviders::new(), 5).await;   // production
 fetch_with_retry(ctx.providers(), 5).await;          // simulation
 ```
 
-You can write your own provider or any [fake](/posts/why-fakes-beat-mocks-and-testcontainers/), and this is mostly what we do at Clever Cloud: the rewrite was the occasion to put our own Providers and our own fakes everywhere, on the same model. The traits also have local variants for `!Send` code, and the code written against those runs on tokio, on [compio](https://compio.rs/) and in the simulator.
+You can write your own provider or any [fake](/posts/why-fakes-beat-mocks-and-testcontainers/), and this is mostly what we do at Clever Cloud: the rewrite was the occasion to put our own Providers and our own fakes everywhere. The traits also have local variants for `!Send` code, and the code written against those runs on tokio, on [compio](https://compio.rs/) and in the simulator.
 
 ## Injecting faults to discover unknown unknowns
 
@@ -122,7 +122,7 @@ if self.game.on_key_tile() && Self::random_bool(0.02) {
 }
 ```
 
-The first time such an assertion passes, the explorer saves the game. To reload a save, it replays the same seed up to that point, then it **reseeds**. Each reload is a new **timeline** with the same past and a different future. Simplified, it looks like this:
+The first time such an assertion passes, Moonpool's explorer saves the game. To reload a save, it replays the same seed up to that point, then it **reseeds**. Each reload is a new **timeline** with the same past and a different future. Simplified, it looks like this:
 
 ```text
 first seed
@@ -136,15 +136,15 @@ first seed
 
 This only works because the simulation is deterministic: replaying the same seed always gives the same run, so a save is nothing more than a seed and a position in it.
 
-The dungeon runs in your browser. Over 2,000 runs, new seeds alone never leave floor 1, and the explorer goes down to floor 5. How deep does your seed go? **[Pick a seed and watch the timelines grow](https://pierrez.github.io/moonpool/search/dungeon/)**.
-
 This is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
+
+The dungeon runs in your browser. Over 2,000 runs, new seeds alone never leave floor 1, and the explorer goes down to floor 5. How deep does your seed go? **[Pick a seed and watch the timelines grow](https://pierrez.github.io/moonpool/search/dungeon/)**.
 
 ## Paxos, a new hobby
 
 Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://github.com/PierreZ/paros) to learn Paxos and to try to implement [Compartmentalized Paxos](https://mwhittaker.github.io/publications/compartmentalized_paxos.html) and a full service on top of it. I try to apply the same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
 
-Paros is built on top of Moonpool, and building a journaling system on it means pushing Moonpool further, so 0.9 ships what Paros needed as four experimental crates. `moonpool-walk` is a seeded random walk over sans-I/O state machines, and `moonpool-tla` checks the trace of a run against a TLA+ specification. `moonpool-rpc` is a backport of FoundationDB's RPC, and `moonpool-journal` is an attempt to implement CLSTORE from the [Protocol-Aware Recovery paper](https://www.usenix.org/conference/fast18/presentation/alagappan) (FAST 2018).
+Paros is built on top of Moonpool, and building a consensus system and its journal on it means pushing Moonpool further, so 0.9 ships what Paros needed as four experimental crates. `moonpool-walk` is a seeded random walk over sans-I/O state machines, and `moonpool-tla` checks the trace of a run against a TLA+ specification. `moonpool-rpc` is a backport of FoundationDB's RPC, and `moonpool-journal` is an attempt to implement CLSTORE from the [Protocol-Aware Recovery paper](https://www.usenix.org/conference/fast18/presentation/alagappan) (FAST 2018).
 
 I am looking forward to seeing where Paros will lead me, because I am genuinely impressed by where Moonpool has taken me, both in terms of software correctness and of knowledge.
 
