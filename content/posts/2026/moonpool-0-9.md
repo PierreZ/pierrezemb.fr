@@ -114,9 +114,11 @@ Imagine finishing a video game by pressing random buttons, where every death sen
 Moonpool does the same thing with a simulation. The example is a dungeon with 10 floors, where a player walks at random and needs the hidden key of each floor to go down. Finding a key is the equivalent of a save point, and the code says so with `assert_sometimes!`, an assertion that must be true at least once across all the seeds:
 
 ```rust
-if Self::random_bool(KEY_FIND_P) {
+// on the key tile, the player finds the key 2 times in 100
+if self.game.on_key_tile() && Self::random_bool(0.02) {
     self.game.grant_key();
-    assert_sometimes!(true, KEY_FOUND_MSGS[lvl]);
+    let message = format!("key found on floor {floor}");
+    assert_sometimes!(self.game.has_key(), message);
 }
 ```
 
