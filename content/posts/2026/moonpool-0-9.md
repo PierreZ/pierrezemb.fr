@@ -1,7 +1,7 @@
 +++
 title = "Moonpool 0.9: no longer a hobby project"
 description = "TODO: one sentence for social media"
-date = 2026-11-24
+date = 2026-12-09
 path = "posts/moonpool-0-9"
 draft = true
 [taxonomies]
@@ -24,17 +24,17 @@ The project started in 2025, when I came back from BugBash 2025 and wanted to le
 
 So I did something classical, Claude, Codex and I built one from the ground up. LLMs wrote the code, and I still learned a lot by building that kind of software from scratch, which is the subject of [If the LLM Writes the Code, How Do We Still Learn?](/posts/how-do-we-still-learn/). It stayed a personal project for a while, and then something changed at Clever Cloud that gave Moonpool a boost.
 
-## Rewrite Clever Cloud in Rust, make no mistake
+## "Rewrite Clever Cloud in Rust, make no mistake"
 
 Early 2026, Clever Cloud decided to rewrite every part of its software in Rust, to get rid of the legacy accumulated since the company was founded more than 15 years ago. The project is called **Axo**, and as [our 2026 recap](https://www.clever.cloud/blog/company/2026/12/04/whats-new-on-clever-cloud-2026/) puts it, it is the most important project of the year and also the least visible. Axo started serving part of our API this summer, then the entire legacy API, with the same endpoints, the same requests and the same responses, and only a handful of services are still left to migrate. Quentin Adam, our CEO, explained the reasoning [on Underscore_](https://www.clever.cloud/blog/company/2026/09/07/quentin-adam-on-underscore_-how-do-you-industrialize-ai-in-software-development/): the constraints of Rust and the precise feedback of its compiler make a very effective feedback loop for AI agents, and the value moves from writing code to specifications, architecture and testing.
 
 Rewriting every part of a software is an opportunity to improve its testing, so we decided to use simulation to improve the quality of Axo, and it was a major success. LLMs love that [feedback loop](/posts/llms-for-engineering/#feedback-loops), and simulation found several bugs in our control plane and helped new parts of Clever Cloud to be more resilient.
 
-Other parts of Clever Cloud started to use Moonpool, like [Sōzu](https://github.com/sozu-proxy/sozu), our load balancer, and [Magnetar](https://github.com/CleverCloud/magnetar), our new sans-I/O Pulsar client. At that point, Moonpool could not stay a hobby-grade project.
+Other parts of Clever Cloud started to use Moonpool, like [Sōzu](https://github.com/sozu-proxy/sozu) our load balancer, and [Magnetar](https://github.com/CleverCloud/magnetar), our new sans-I/O Pulsar client. At that point, Moonpool could not stay a hobby-grade project, even if its API is not stable yet and there is no backward-compatibility policy.
 
 ## Moonpool Providers
 
-I really like the design of [turmoil](https://github.com/tokio-rs/turmoil) and [madsim](https://github.com/madsim-rs/madsim), and both are deterministic and seeded like Moonpool. They try to hide the simulation from the code under test: turmoil gives you its own network types, and madsim swaps tokio and some patched crates behind a `--cfg madsim` flag, so the code does not know that it is simulated. Moonpool takes the opposite bet, the code knows about the simulation and collaborates with it.
+I really like the design of [turmoil](https://github.com/tokio-rs/turmoil) and [madsim](https://github.com/madsim-rs/madsim), and both are deterministic and seeded like Moonpool. They try to hide the simulation under the code that you already have: turmoil replaces `tokio::net` and madsim replaces tokio at build time, so existing Tokio code runs as it is, or almost. Moonpool takes the opposite bet, the code is written for the simulation from the start and collaborates with it.
 
 That bet has a cost, because the software has to be written on top of **Providers**, six traits for time, tasks, network, randomness, storage and system counters, and code that bypasses them is not simulated. We were rewriting everything at Clever Cloud anyway, so the price was already paid. In exchange, each provider has two worlds:
 
@@ -56,21 +56,21 @@ fetch_with_retry(ctx.providers(), 5).await;          // simulation
 
 The [providers page](https://pierrez.github.io/moonpool/providers/) of the site shows the whole function.
 
-You can write your own provider or any [fake](/posts/why-fakes-beat-mocks-and-testcontainers/), and the traits have local variants for `!Send` code, so the same code runs on tokio and on [compio](https://compio.rs/).
+You can write your own provider or any [fake](/posts/why-fakes-beat-mocks-and-testcontainers/). The traits also have local variants for `!Send` code, and the code written against those runs on tokio, on [compio](https://compio.rs/) and in the simulator.
 
 ## Injecting faults to discover unknown unknowns
 
-Every I/O goes through a provider, so the simulated providers can fail in ways you did not know your code had to handle. This is where the unknown unknowns come from.
+Every I/O goes through a provider, so once you enable chaos on the network and on the storage, the simulated providers can fail in ways you did not know your code had to handle. This is where the unknown unknowns come from.
 
 Do you know that on Linux, a retried `fsync` can return success for bytes that never reached the disk? PostgreSQL discovered it in 2018, it is called [fsyncgate](https://danluu.com/fsyncgate/), and the storage provider of Moonpool fails the same way.
 
-Do you know that a TCP connection can stay silent for [more than 15 minutes](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/) while both ends look alive? The network provider does that too, and a request without a timeout hangs on the first seed that draws it.
+Do you know that a TCP connection can stay silent for [more than 15 minutes](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/) while both ends look alive? The network provider does that too, and a request without a timeout hangs as soon as a seed draws a black hole on its connection.
 
-The simulator also partitions nodes, flips bits, corrupts data, fills disks and reboots processes, with or without their disk, and the [full list](https://pierrez.github.io/moonpool/faults/) is on the site. With [**swarm testing**](https://www.youtube.com/watch?v=wzfC7Q-xNik), each seed switches off a random subset of these faults, because faults that are all enabled a little crowd each other out.
+The simulator also partitions nodes, flips bits, corrupts data, fails syncs and reboots processes, with or without their disk, and the [full list](https://pierrez.github.io/moonpool/faults/) is on the site. With [**swarm testing**](https://www.youtube.com/watch?v=wzfC7Q-xNik), each seed switches off a random subset of these faults, because faults that are all enabled a little crowd each other out.
 
 ## Hinting the simulation
 
-Because the code knows about the simulation, it can give it hints. The first example comes straight from FoundationDB, where most bugs hide in error handlers, timeouts and retry loops, the code that only runs when something goes wrong. With [`buggify!`](https://transactional.blog/simulation/buggify), the code places a fault point on a path that normally succeeds:
+Because the code knows about the simulation, it can talk to it, and Moonpool has three macros for that. The first one comes straight from FoundationDB, where most bugs hide in error handlers, timeouts and retry loops, the code that only runs when something goes wrong. With [`buggify!`](https://transactional.blog/simulation/buggify), the code places a fault point on a path that normally succeeds:
 
 ```rust
 let result = connection.send(message).await;
@@ -80,18 +80,19 @@ if result.is_ok() && buggify!() {
 }
 ```
 
-The second example is `shard!`, where the code declares which replicas hold a shard and what it tolerates, and declares it again when the shard moves:
+The second one is `shard!`, where the code declares which replicas hold a shard and what it tolerates, and declares it again when the shard moves:
 
 ```rust
 // three hosts hold the shard, it survives one host down and one copy lost
 let hosts = vec![Replica::new("10.0.1.1"), Replica::new("10.0.1.2"), Replica::new("10.0.1.3")];
 let r1 = Replication::tolerates(hosts, 1, 1);
 
-shard!("journal/orders", current = r1);              // stable
+shard!("journal/orders", current = r1.clone());      // stable
+// r2 is the same thing on three other hosts
 shard!("journal/orders", current = r1, next = r2);   // moving to other hosts
 ```
 
-Once a shard is declared, every destructive fault keeps it alive and durable, so the simulator can kill and wipe replicas up to the edge of what the shard tolerates, and it never destroys more copies than the system is supposed to survive.
+Once a shard is declared, the simulator keeps it alive and durable. A kill or a wipe that would go past what the shard tolerates is downgraded to a restart or a crash, so the faults drawn by the simulator never destroy more copies than the system is supposed to survive.
 
 The third one is `hint!`, for the moments where the storage and the network have to stay synchronized. When a batch is synced to disk and its acknowledgements are not sent yet, the window is one await wide, and random reboots almost never land on it. The code knows where that window is, so it names it:
 
@@ -107,7 +108,7 @@ The code names a moment and never a fault. The simulator decides if the process 
 
 Imagine finishing a video game by pressing random buttons, where every death sends you back to the very beginning. The chances multiply and you never see the end, so nobody plays like that: you save after each hard part, and when you die you reload the save.
 
-Moonpool does the same thing with a simulation. The example is a dungeon with 10 floors, where a player walks at random and needs the hidden key of each floor to go down. Finding a key is the equivalent of a save point, and the code says so with a macro:
+Moonpool does the same thing with a simulation. The example is a dungeon with 10 floors, where a player walks at random and needs the hidden key of each floor to go down. Finding a key is the equivalent of a save point, and the code says so with `assert_sometimes!`, an assertion that must be true at least once across all the seeds:
 
 ```rust
 if Self::random_bool(KEY_FIND_P) {
@@ -116,10 +117,10 @@ if Self::random_bool(KEY_FIND_P) {
 }
 ```
 
-The first time an `assert_sometimes!` passes, the explorer saves the game. To reload a save, it replays the same seed up to that point, then it switches to a new seed, which is the **reseed**. Each reload is a new **timeline** with the same past and a different future:
+The first time such an assertion passes, and the dungeon has others than the keys, the explorer saves the game. To reload a save, it replays the same seed up to that point, then it switches to a new seed, which is the **reseed**. Each reload is a new **timeline** with the same past and a different future. Simplified, it looks like this:
 
 ```text
-seed 1
+first seed
  ● finds the key of floor 1        <- assert_sometimes! passes: save 1
  ├─ reload save 1, new seed A      dies on floor 2
  ├─ reload save 1, new seed B      dies on floor 2
@@ -129,14 +130,15 @@ seed 1
      └─ reload save 2, new seed E  finds the key of floor 3, and so on
 ```
 
-A save costs almost nothing, because every random decision of a run is a **draw** from the seed, and the save is only the number of draws made so far. This is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
+A save costs almost nothing, because every random decision of a run is a **draw** from the seed, and a save is only a seed and a number of draws for each reload on the way. This is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
 
-The dungeon runs in your browser, with the real explorer compiled to wasm. Over 2,000 runs, new seeds alone never leave floor 1, and the explorer goes down to floor 5. Does your seed find the treasure on floor 10? **[Pick a seed and watch the timelines grow](https://pierrez.github.io/moonpool/search/dungeon/)**.
+The dungeon runs in your browser, with the real explorer compiled to wasm. Over 2,000 runs, new seeds alone never leave floor 1, and the explorer goes down to floor 5. How deep does your seed go? **[Pick a seed and watch the timelines grow](https://pierrez.github.io/moonpool/search/dungeon/)**.
 
 ## Paxos, a new hobby
 
 Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://github.com/PierreZ/paros) to learn Paxos and to try to implement [Compartmentalized Paxos](https://mwhittaker.github.io/publications/compartmentalized_paxos.html) and a full service on top of it. I try to apply same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
 
+Paros is built on top of Moonpool, and building a journaling system on it means pushing Moonpool further, and 0.9 ships what Paros needed as four experimental crates. `moonpool-walk` is a seeded random walk over sans-I/O state machines: it delivers, drops, duplicates and reorders their messages straight from a seed, with no executor, no network and no clock. `moonpool-tla` checks the trace of a run against a TLA+ specification with TLC. `moonpool-rpc` is a typed RPC layer on top of the providers, and `moonpool-journal` is a journal built to tell a crash from a corruption. They are not the simulator, they are what I needed around it, and they will change.
 
 <!--
 LEFTOVERS FOR THE TWO SECTIONS ABOVE (already drafted)
