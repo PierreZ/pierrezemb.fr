@@ -1,7 +1,7 @@
 +++
 title = "Moonpool 0.9: my Rust simulation framework is no longer hobby-grade"
 description = "Moonpool, my deterministic simulation testing framework for Rust, reaches 0.9 with teams at Clever Cloud depending on it."
-date = 2026-12-09
+date = 2026-12-10
 path = "posts/moonpool-0-9"
 draft = true
 [taxonomies]
