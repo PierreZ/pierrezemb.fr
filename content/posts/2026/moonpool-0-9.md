@@ -56,6 +56,8 @@ fetch_with_retry(ctx.providers(), 5).await;          // simulation
 
 You can write your own provider or any [fake](/posts/why-fakes-beat-mocks-and-testcontainers/), and this is mostly what we do at Clever Cloud: the rewrite was the occasion to put our own Providers and our own fakes everywhere. The traits also have local variants for `!Send` code, and the code written against those runs on tokio, on [compio](https://compio.rs/) and in the simulator.
 
+There is a nice side effect. The simulated providers are fully in memory, with no syscall behind them, so almost any distributed system written on the Providers compiles to wasm and runs in the browser. This is how the [Moonpool website](https://pierrez.github.io/moonpool/) runs real simulations inside its pages.
+
 ## Injecting faults to discover unknown unknowns
 
 Every I/O goes through a provider, so with chaos enabled, the simulated providers can fail in ways you did not know your code had to handle.
@@ -142,7 +144,7 @@ The dungeon runs in your browser. Over 2,000 runs, new seeds alone never leave f
 
 ## Paxos, a new hobby
 
-Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://github.com/PierreZ/paros) to learn Paxos and to try to implement [Compartmentalized Paxos](https://mwhittaker.github.io/publications/compartmentalized_paxos.html) and a full service on top of it. I try to apply the same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
+Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://pierrez.github.io/paros/) to learn Paxos and to try to implement [Compartmentalized Paxos](https://mwhittaker.github.io/publications/compartmentalized_paxos.html) and a full service on top of it. I try to apply the same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
 
 Paros is built on top of Moonpool, and building a consensus system and its journal on it means pushing Moonpool further, so 0.9 ships what Paros needed as four experimental crates. `moonpool-walk` is a seeded random walk over sans-I/O state machines, and `moonpool-tla` checks the trace of a run against a TLA+ specification. `moonpool-rpc` is a backport of FoundationDB's RPC, and `moonpool-journal` is an attempt to implement CLSTORE from the [Protocol-Aware Recovery paper](https://www.usenix.org/conference/fast18/presentation/alagappan) (FAST 2018).
 
