@@ -62,7 +62,7 @@ There is a nice side effect. The simulated providers are fully in memory, with n
 
 Every I/O goes through a provider, so with chaos enabled, the simulated providers can fail in ways you did not know your code had to handle.
 
-Did you know that on Linux, a retried `fsync` can return success for bytes that never reached the disk? PostgreSQL discovered it in 2018, it is called [fsyncgate](https://danluu.com/fsyncgate/), and the storage provider of Moonpool fails the same way.
+Did you know that on Linux, a retried `fsync` can return success for bytes that never reached the disk? PostgreSQL discovered it in 2018, it is called [fsyncgate](https://danluu.com/fsyncgate/), and the storage provider of Moonpool fails the same way. Most of its fault model comes from TigerBeetle's storage simulator, with torn writes, misdirected writes and corrupted sectors.
 
 Did you know that a TCP connection can stay silent for [more than 15 minutes](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/) while both ends look alive? The network provider does that too, and a request without a timeout hangs as soon as a seed draws a black hole on its connection.
 
@@ -70,7 +70,7 @@ The simulator also partitions nodes, flips bits, corrupts data and reboots proce
 
 ## Talking to the simulator
 
-Because the code knows about the simulation, it can talk to it, and Moonpool has three macros for that. The first one comes straight from FoundationDB, where most bugs hide in the code that only runs when something goes wrong. With [`buggify!`](https://transactional.blog/simulation/buggify), the code places a fault point on a path that normally succeeds:
+Because the code knows about the simulation, it can talk to it, and Moonpool has several macros for that, from guiding the faults to guiding the exploration of seeds. Three of them guide the faults. The first one comes straight from FoundationDB, where most bugs hide in the code that only runs when something goes wrong. With [`buggify!`](https://transactional.blog/simulation/buggify), the code places a fault point on a path that normally succeeds:
 
 ```rust
 let result = connection.send(message).await;
@@ -99,7 +99,7 @@ shard!("journal/orders", current = replication);
 
 A kill or a wipe that would go past what the shard tolerates is downgraded to a restart or a crash, so the faults drawn by the simulator never destroy more copies than the system is supposed to survive.
 
-The third one is `hint!`, for the moments where the storage and the network have to stay synchronized. When a batch is synced to disk and not acknowledged yet, the window is one await wide, and random reboots almost never land on it, so the code names it:
+The third one is `hint!`. Instead of blindly rebooting processes and hoping one reboot lands on the moment where it hurts, the code can hint the simulator about that moment. Here the batch is synced to disk but its messages are not sent yet, so a crash right there leaves the peers not knowing what this process holds, and that window is only one await wide:
 
 ```rust
 storage.sync().await?;
@@ -107,13 +107,13 @@ hint!("batch durable, not sent").await;
 send(messages).await;
 ```
 
-The code names a moment and never a fault, and the simulator decides if the process is rebooted there. All three macros do nothing in production.
+The code names a moment and never a fault. The simulator decides if something goes wrong there, and which fault, picked from the ones the seed enabled. All three macros do nothing in production.
 
 ## Guiding the simulation
 
 Imagine finishing a video game by pressing random buttons, where every death sends you back to the very beginning. You never see the end, so nobody plays like that: you save after each hard part, and when you die you reload the save.
 
-Moonpool does the same thing with a simulation. The example is a dungeon with 10 floors, where a player walks at random and needs the hidden key of each floor to go down. Finding a key is the equivalent of a save point, and the code says so with `assert_sometimes!`, an assertion that must be true at least once across all the seeds:
+Moonpool does the same thing with a simulation, and this time the code guides the explorer of seeds and not the faults. The example is a dungeon with 10 floors, where a player walks at random and needs the hidden key of each floor to go down. Finding a key is the equivalent of a save point, and the code says so with `assert_sometimes!`, an assertion that must be true at least once across all the seeds:
 
 ```rust
 // on the key tile, the player finds the key 2 times in 100
@@ -138,15 +138,17 @@ first seed
 
 This only works because the simulation is deterministic: replaying the same seed always gives the same run, so a save is nothing more than a seed and a position in it.
 
-This is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
-
 The dungeon runs in your browser. Over 2,000 runs, new seeds alone never leave floor 1, and the explorer goes down to floor 5. How deep does your seed go? **[Pick a seed and watch the timelines grow](https://pierrez.github.io/moonpool/search/dungeon/)**.
+
+For now, the saves only come from the assertions written by hand in the code. Moonpool also measures code coverage, but it only uses it to know when to stop trying new seeds, when they no longer reach new code. I am looking forward to seeing if reaching new code can become a save point too.
+
+This is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
 
 ## Paxos, a new hobby
 
 Now that other people depend on Moonpool, it is not my hobby project anymore, so I needed a new one. In June 2026 I started [Paros](https://pierrez.github.io/paros/) to learn Paxos and to try to implement [Compartmentalized Paxos](https://mwhittaker.github.io/publications/compartmentalized_paxos.html) and a full service on top of it. I try to apply the same recipe as Moonpool in 2025: pick something I want to understand, and build it from scratch with LLMs.
 
-Paros is built on top of Moonpool, and building a consensus system and its journal on it means pushing Moonpool further, so 0.9 ships what Paros needed as four experimental crates. `moonpool-walk` is a seeded random walk over sans-I/O state machines, and `moonpool-tla` checks the trace of a run against a TLA+ specification. `moonpool-rpc` is a backport of FoundationDB's RPC, and `moonpool-journal` is an attempt to implement CLSTORE from the [Protocol-Aware Recovery paper](https://www.usenix.org/conference/fast18/presentation/alagappan) (FAST 2018).
+Paros is built on top of Moonpool, and building a consensus system and its journal on it means pushing Moonpool further, so 0.9 ships what Paros needed as experimental crates: `moonpool-tla` to check the trace of a run against a TLA+ specification, `moonpool-rpc` as a backport of FoundationDB's RPC, and `moonpool-journal` as an attempt to implement CLSTORE from the [Protocol-Aware Recovery paper](https://www.usenix.org/conference/fast18/presentation/alagappan) (FAST 2018), the paper that TigerBeetle built its storage on.
 
 I am looking forward to seeing where Paros will lead me, because I am genuinely impressed by where Moonpool has taken me, both in terms of software correctness and of knowledge.
 
