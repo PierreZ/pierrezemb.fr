@@ -1,6 +1,6 @@
 +++
-title = "Moonpool 0.9: no longer a hobby project"
-description = "TODO: one sentence for social media"
+title = "Moonpool 0.9: from hobby-grade to useful to others"
+description = "Moonpool, my deterministic simulation testing framework for Rust, reaches 0.9 with teams at Clever Cloud depending on it."
 date = 2026-12-09
 path = "posts/moonpool-0-9"
 draft = true
@@ -8,7 +8,7 @@ draft = true
 tags = ["moonpool", "rust", "simulation", "deterministic", "testing", "distributed-systems", "personal"]
 +++
 
-Moonpool, my deterministic simulation testing framework for Rust, is now in 0.9.0, and I am very happy to say that it moved from hobby-grade to useful to other people. I have been teasing Moonpool on this blog for more than a year:
+[Moonpool](https://pierrez.github.io/moonpool/), my deterministic simulation testing framework for Rust, is now in 0.9.0, and I am very happy to say that it moved from hobby-grade to useful to other people. I have been teasing Moonpool on this blog for more than a year:
 
 - September 2025, in [Testing: prevention vs discovery](/posts/testing-prevention-vs-discovery/): "Moonpool is definitely hobby-grade"
 - December 2025, in [my 2025 year in review](/posts/2025-year-in-review/): "Maybe it becomes something others can use. Maybe it stays a hobby project."
@@ -81,8 +81,13 @@ if result.is_ok() && buggify!() {
 The second one is `shard!`, where the code declares which hosts hold a shard and what it tolerates:
 
 ```rust
-// three hosts hold the shard, it survives one host down and one copy lost
-let hosts = vec![Replica::new("10.0.1.1"), Replica::new("10.0.1.2"), Replica::new("10.0.1.3")];
+// three hosts hold the shard,
+// it survives one host down and one copy lost
+let hosts = vec![
+    Replica::new("10.0.1.1"),
+    Replica::new("10.0.1.2"),
+    Replica::new("10.0.1.3"),
+];
 let r1 = Replication::tolerates(hosts, 1, 1);
 shard!("journal/orders", current = r1);
 ```
