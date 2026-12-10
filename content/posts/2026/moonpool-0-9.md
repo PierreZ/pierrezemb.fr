@@ -52,7 +52,10 @@ The code between the two worlds is the same, here a [function that retries with 
 
 ```rust
 // generic over the Providers, never over Tokio
-async fn fetch_with_retry<P: Providers>(providers: &P, max_attempts: u32) -> Result<u32, String> {
+async fn fetch_with_retry<P: Providers>(
+    providers: &P,
+    max_attempts: u32,
+) -> Result<u32, String> {
     // ...
 }
 
