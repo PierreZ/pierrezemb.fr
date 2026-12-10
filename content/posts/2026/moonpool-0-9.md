@@ -3,12 +3,13 @@ title = "Moonpool 0.9: my Rust simulation framework is no longer hobby-grade"
 description = "Moonpool, my deterministic simulation testing framework for Rust, reaches 0.9 with teams at Clever Cloud depending on it."
 date = 2026-12-10
 path = "posts/moonpool-0-9"
-draft = true
 [taxonomies]
 tags = ["moonpool", "rust", "simulation", "deterministic", "testing", "distributed-systems", "personal"]
+[extra]
+slot = 57
 +++
 
-[Moonpool](https://pierrez.github.io/moonpool/), my deterministic simulation testing framework for Rust, is now in 0.9.0, and I am very happy about this release because other people depend on it now. I have been teasing Moonpool on this blog for more than a year:
+[Moonpool](https://pierrez.github.io/moonpool/), my deterministic simulation testing framework for Rust, is now at 0.9.0, and I am very happy about this release because other people depend on it now. I have been teasing Moonpool on this blog for more than a year:
 
 - September 2025, in [Testing: prevention vs discovery](/posts/testing-prevention-vs-discovery/): "Moonpool is definitely hobby-grade"
 - December 2025, in [my 2025 year in review](/posts/2025-year-in-review/): "Maybe it becomes something others can use. Maybe it stays a hobby project."
@@ -22,21 +23,21 @@ The project started in 2025, when I came back from BugBash 2025 and wanted to le
 - how TigerBeetle's simulation framework works,
 - how Antithesis can guide a simulation.
 
-So I did something classical: Claude, Codex and I built one from the ground up. LLMs wrote the code, and [I still learned a lot](/posts/how-do-we-still-learn/) by building that kind of software from scratch. The name comes from the moonpool of the game Subnautica, the safe place of your base where you dock your vehicles. It stayed a personal project until Clever Cloud started its rewrite.
+So I did something classic: Claude, Codex and I built one from the ground up. LLMs wrote the code, and [I still learned a lot](/posts/how-do-we-still-learn/) by building that kind of software from scratch. The name comes from the moonpool of the game Subnautica, the safe place of your base where you dock your vehicles. It stayed a personal project until Clever Cloud started its rewrite.
 
 ## "Rewrite Clever Cloud in Rust, make no mistake"
 
-Early 2026, Clever Cloud decided to rewrite every part of its software in Rust. The project is called **Axo**, and as [our 2026 recap](https://www.clever.cloud/blog/company/2026/12/04/whats-new-on-clever-cloud-2026/) says, it now serves the entire legacy API with the same endpoints, and only a handful of services are still left to migrate. Quentin Adam, our CEO, explained the reasoning [on Underscore_](https://www.clever.cloud/blog/company/2026/09/07/quentin-adam-on-underscore_-how-do-you-industrialize-ai-in-software-development/): the compiler of Rust is a very effective feedback loop for AI agents.
+Early 2026, Clever Cloud decided to rewrite every part of its software in Rust. The project is called **Axo**, and as [our 2026 recap](https://www.clever.cloud/blog/company/2026/12/04/whats-new-on-clever-cloud-2026/) says, it now serves the entire legacy API with the same endpoints, and only a handful of services are still left to migrate. Quentin Adam, our CEO, explained the reasoning [on Underscore_](https://www.clever.cloud/blog/company/2026/09/07/quentin-adam-on-underscore_-how-do-you-industrialize-ai-in-software-development/): the Rust compiler is a very effective feedback loop for AI agents.
 
-Rewriting every part of a software is an opportunity to improve its testing, so we decided to use simulation for Axo, and it was a major success. A simulator is another [feedback loop](/posts/llms-for-engineering/#feedback-loops) that LLMs love, and it found several bugs in our control plane.
+Rewriting everything is an opportunity to improve the testing, so we decided to use simulation for Axo, and it was a major success. A simulator is another [feedback loop](/posts/llms-for-engineering/#feedback-loops) that LLMs love, and it found several bugs in our control plane.
 
 Other parts of Clever Cloud started to use Moonpool, like [Sōzu](https://github.com/sozu-proxy/sozu), our load balancer, and [Magnetar](https://github.com/CleverCloud/magnetar), our new sans-I/O Pulsar client. At that point, Moonpool could not stay a hobby-grade project, even if its API is not stable yet and there is no backward-compatibility policy.
 
 ## Moonpool Providers
 
-Moonpool is not the only simulation framework in Rust. I really like the design of [turmoil](https://github.com/tokio-rs/turmoil) and [madsim](https://github.com/madsim-rs/madsim), and they are more production-ready than Moonpool. They try to hide the simulation under the code that you already have: turmoil replaces `tokio::net` and madsim replaces tokio at build time, so existing Tokio code runs as it is, or almost. Moonpool takes the opposite bet, the code is written for the simulation from the start and collaborates with it.
+Moonpool is not the only simulation framework in Rust. I really like the design of [turmoil](https://github.com/tokio-rs/turmoil) and [madsim](https://github.com/madsim-rs/madsim), and they are more production-ready than Moonpool. They try to hide the simulation under the code that you already have: turmoil is deeply integrated with tokio and madsim replaces tokio at build time, so existing Tokio code runs as it is, or almost. To make it work, madsim even [overrides the `getrandom` function of libc](https://github.com/madsim-rs/madsim/blob/519950efb4711464f300ed7edf2967ed62d5f502/madsim/src/sim/rand.rs#L195-L260), so the randomness used by your dependencies also comes from the seed.
 
-That bet has a cost, because the software has to be written on top of six **Providers**, and code that bypasses them is not simulated. We were rewriting everything at Clever Cloud anyway, so the price was already paid. In exchange, each provider has two worlds:
+Moonpool takes the opposite bet, the code is written for the simulation from the start and collaborates with it. Joran Dirk Greef, the CEO of TigerBeetle, [wrote this week](https://x.com/jorandirkgreef/status/2130611014882484227) that DST is a pattern, and that it gets easy once you realize that software should be logical. I think a framework can help you structure your code that way, and this is what Moonpool's six **Providers** are for. Moonpool's bet has a cost, because the software has to be written on top of them, and code that bypasses them is not simulated. We were rewriting everything at Clever Cloud anyway, so the price was already paid. In exchange, each provider has two worlds:
 
 | Provider | Production | Simulation |
 |---|---|---|
@@ -73,11 +74,11 @@ Did you know that on Linux:
 
 * a TCP connection can stay silent for [more than 15 minutes](https://blog.cloudflare.com/when-tcp-sockets-refuse-to-die/) while both ends still look alive?
 
-Both are faults of the simulated `StorageProvider` and `NetworkProvider`, so a request without a timeout hangs as soon as a seed draws a black hole on its connection. The simulator also partitions nodes, flips bits, corrupts data and reboots processes, and the [full list](https://pierrez.github.io/moonpool/faults/) is on the site. With [**swarm testing**](https://www.youtube.com/watch?v=wzfC7Q-xNik), each seed switches off a random subset of these faults, because when every fault is enabled at the same time, one fault hides the bugs of another. A partition that keeps cutting a connection never lets it stay slow long enough to show a bug.
+Both are faults of the simulated `StorageProvider` and `NetworkProvider`, and a request without a timeout hangs as soon as a seed draws a black hole on its connection. The simulator also partitions nodes, flips bits, corrupts data and reboots processes, and the [full list](https://pierrez.github.io/moonpool/faults/) is on the site. With [**swarm testing**](https://www.youtube.com/watch?v=wzfC7Q-xNik), each seed switches off a random subset of these faults, because when every fault is enabled at the same time, one fault hides the bugs of another. A partition that keeps cutting a connection never lets it stay slow long enough to show a bug.
 
 ## Talking to the simulator
 
-Because the code knows about the simulation, it can talk to it, and Moonpool has several macros for that. Three of them tell the simulator where to inject faults, and a fourth one, in the next section, helps it explore seeds. The first one comes straight from FoundationDB, where most bugs hide in the code that only runs when something goes wrong. With [`buggify!`](https://transactional.blog/simulation/buggify), the code places a fault point on a path that normally succeeds:
+Because the code knows about the simulation, it can talk to it, and Moonpool has several macros for that. Three of them guide the faults that the simulator injects, and a fourth one, in the next section, helps it explore seeds. All four do nothing in production. The first one comes straight from FoundationDB, where most bugs hide in the code that only runs when something goes wrong. With [`buggify!`](https://transactional.blog/simulation/buggify), the code places a fault point on a path that normally succeeds:
 
 ```rust
 let result = connection.send(message).await;
@@ -114,13 +115,13 @@ hint!("batch durable, not sent").await;
 send(messages).await;
 ```
 
-The hint does not say which fault to inject, the simulator decides if something goes wrong there, and with which fault among the ones the seed enabled. All three macros do nothing in production.
+The hint does not say which fault to inject, the simulator decides if something goes wrong there, and with which fault among the ones the seed enabled.
 
 ## Guiding the simulation
 
 Imagine finishing a video game by pressing random buttons, where every death sends you back to the very beginning. You never see the end, so nobody plays like that: you save after each hard part, and when you die you reload the save.
 
-Moonpool does the same thing with a simulation. The example is a dungeon with 10 floors, where a player walks at random and needs the hidden key of each floor to go down. Finding a key is the equivalent of a save point, and the code says so with the fourth macro, `assert_sometimes!`, an assertion that must be true at least once across all the seeds. Like the other three, it does nothing in production:
+Moonpool does the same thing with a simulation. The example is a dungeon with 10 floors, where a player walks at random and needs the hidden key of each floor to go down. Finding a key is the equivalent of a save point, and the code says so with the fourth macro, `assert_sometimes!`, an assertion that must be true at least once across all the seeds:
 
 ```rust
 // on the key tile, the player finds the key 2 times in 100
@@ -149,7 +150,7 @@ The dungeon runs in your browser. Over 2,000 runs, new seeds alone never leave f
 
 For now, the saves only come from the assertions written by hand in the code. Moonpool also measures code coverage, but it only uses it to know when to stop trying new seeds, when they no longer reach new code. The next experiment is to make reaching new code a save point too.
 
-This is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
+The explorer is a foolish baby version of what [Antithesis](https://antithesis.com/) does, so if you are interested in that, you should definitely try their product, or watch their early version [crushing Super Mario](https://antithesis.com/blog/sdtalk/).
 
 ## Paxos, a new hobby
 
@@ -157,7 +158,7 @@ Now that other people depend on Moonpool, it is not my hobby project anymore, so
 
 Paros is built on top of Moonpool, and building a consensus system and its journal on it means pushing Moonpool further, so 0.9 ships what Paros needed as three experimental crates. `moonpool-tla` checks the trace of a run against a TLA+ specification, and `moonpool-rpc` is a backport of FoundationDB's RPC. `moonpool-journal` is an attempt to implement CLSTORE from the [Protocol-Aware Recovery paper](https://www.usenix.org/conference/fast18/presentation/alagappan) (FAST 2018), the paper that TigerBeetle uses to recover from a corrupted log. I am curious to see where Paros will lead me.
 
-You are very welcome to try Moonpool somewhere, on a side project or on a new service, and to tell me what breaks.
+In the meantime, you are very welcome to try Moonpool on a side project or on a new service, and to tell me what breaks.
 
 ---
 
