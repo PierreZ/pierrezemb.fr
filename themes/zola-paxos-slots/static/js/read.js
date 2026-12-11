@@ -1,4 +1,4 @@
-// Read modes, on the pages that have the console (not on the 404). window.pzRead
+// Read modes, on every page but the 404 (its console is not a toggle). window.pzRead
 // (the inline script after the console in base.html) holds this load's roll: the
 // faulty replica and the two replicas the quorum read contacts. Its paint(mode)
 // writes line 2 and sets <html data-read> (clean, repaired, single-corrupt), the
@@ -10,7 +10,7 @@
 // first and last letter kept). Code, dates, headings and diagrams are never picked.
 // The whole console block is the toggle. The mode is kept in sessionStorage
 // "bp-read" (single or quorum), so a single read stays on across pages until the
-// console is clicked back to quorum. Pages without a console ignore it.
+// console is clicked back to quorum.
 // Scrambling is a text change, not motion, so it also happens under
 // prefers-reduced-motion (the CSS only drops the color transition there).
 (function () {
@@ -68,23 +68,89 @@
   }
 
   // Words and toggle state for the current mode (line 2 is paint()'s job).
-  function show() {
-    var corrupt = mode === "single";
-    words.forEach(function (w) {
-      // screen readers and copy/paste keep the original word
-      if (corrupt) w.el.innerHTML = '<span aria-hidden="true">' + w.x + '</span><span class="sr-only">' + w.o + "</span>";
-      else w.el.textContent = w.o;
-    });
+  // With `progressive` (a toggle), the words flip one after the other down the page,
+  // in about 600ms, then `done` is called.
+  function setWord(w, corrupt) {
+    // screen readers and copy/paste keep the original word
+    if (corrupt) w.el.innerHTML = '<span aria-hidden="true">' + w.x + '</span><span class="sr-only">' + w.o + "</span>";
+    else w.el.textContent = w.o;
+    w.el.classList.toggle("bad", corrupt);
+  }
+  function show(progressive, done) {
+    var corrupt = mode === "single", i = 0;
     term.setAttribute("aria-pressed", corrupt ? "true" : "false");
     term.title = corrupt ? "click for a quorum read" : "click for a single read (R=1, no cross-check)";
+    if (!progressive || !words.length) {
+      words.forEach(function (w) { setWord(w, corrupt); });
+      if (done) done();
+      return;
+    }
+    (function next() {
+      setWord(words[i++], corrupt);
+      if (i < words.length) setTimeout(next, Math.min(60, 600 / words.length));
+      else if (done) done();
+    })();
   }
-  function read(next) {
+  function read(next, progressive, done) {
+    if (!progressive) log.textContent = ""; // not a toggle: no steps to show
     mode = next;
     r.paint(mode);
-    show();
+    show(progressive, done);
     try { sessionStorage.setItem("bp-read", mode); } catch (e) {}
   }
-  function toggle() { read(mode === "quorum" ? "single" : "quorum"); }
+  // The read as it happens, one line per step like the output of a shell, 350ms
+  // apart: the replicas contacted, each answer, the repair if one is needed. The
+  // steps stay above the final result (line 2, paint()) until the next toggle.
+  var log = document.createElement("div");
+  log.id = "term-log";
+  term.insertBefore(log, document.getElementById("term-res"));
+  function stream(next, done) {
+    var q = r.quorum, f = r.faulty, steps;
+    function n(i) { return "n" + i; }
+    if (next === "single") {
+      steps = ["→ single read R=1 · contacting " + n(f), "← " + n(f) + " answered"];
+    } else {
+      steps = ["→ quorum read R=2 · contacting " + n(q[0]) + "," + n(q[1])];
+      q.forEach(function (i) { steps.push("← " + n(i) + (i === f ? " checksum mismatch" : " ok")); });
+      if (q.indexOf(f) !== -1) steps.push("→ read-repairing " + n(f));
+    }
+    log.textContent = "";
+    document.getElementById("term-res").textContent = "";
+    (function step() {
+      log.appendChild(document.createElement("div")).textContent = steps.shift();
+      setTimeout(steps.length ? step : done, 350);
+    })();
+  }
+
+  // The toggle is typed like in a shell: a cursor sits after the flag, erases it,
+  // types the other one, then "enter" runs the read (line 2 is blank meanwhile),
+  // streamed step by step, and the words flip down the page at the end.
+  // Instant under prefers-reduced-motion. A toggle during the typing is ignored.
+  var typing = false;
+  var still = matchMedia("(prefers-reduced-motion: reduce)");
+  function toggle() {
+    var next = mode === "quorum" ? "single" : "quorum";
+    var flag = document.getElementById("term-flag");
+    if (typing) return;
+    if (still.matches || !flag) return read(next);
+    var steps = [], cur = flag.textContent, i;
+    for (i = cur.length - 1; i >= 0; i--) steps.push(cur.slice(0, i));
+    for (i = 1; i <= next.length; i++) steps.push(next.slice(0, i));
+    typing = true;
+    term.classList.add("typing");
+    (function step() {
+      if (steps.length) {
+        flag.textContent = steps.shift();
+        return setTimeout(step, 55);
+      }
+      setTimeout(function () { // enter
+        term.classList.remove("typing");
+        stream(next, function () {
+          read(next, true, function () { typing = false; });
+        });
+      }, 250);
+    })();
+  }
 
   pick();
   show();

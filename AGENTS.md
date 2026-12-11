@@ -27,7 +27,7 @@ Deployment works by grafting the `.git` of the PierreZ/portfolio repo into a fre
 - `content/`: root pages (`contact.md`, `talks.md`, `podcasts.md`)
 - `static/images/<post-name>/`: images for a given post, referenced as `![Alt](/images/<post-name>/file.png)`
 - `templates/`: only the `atom.xml` / `rss.xml` feed templates; everything else comes from the theme
-- `themes/zola-paxos-slots/`: the active theme, vendored and tracked in this repo. The blog is a Multi-Paxos log: each published post is the value chosen in its `extra.slot`, drafts are "proposed". Talks and podcasts render as journals. A static console (`./pz get|list --quorum ...`) sits on posts and lists; clicking it switches to a faulty `--single` read that scrambles words until clicked again
+- `themes/zola-paxos-slots/`: the active theme, vendored and tracked in this repo. The blog is a Multi-Paxos log: each published post is the value chosen in its `extra.slot`, drafts are "proposed". Talks and podcasts render as journals. A static console (`./pz get|list --quorum ...`) sits on every page; clicking it switches to a faulty `--single` read that scrambles words until clicked again
 - `themes/zola-quorum-schematics/`: the previous blueprint/terminal theme, kept in the repo but unused
 - `public/`: build output, gitignored
 

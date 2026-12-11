@@ -44,9 +44,8 @@ and its console reads `--slot proposed`.
 
 ## Console
 
-Two mono lines under the nav, on posts, the post list, tag pages, the journals
-and the 404 page only (not on home, the tags list or other pages, which keep
-the full heading margin). Line 1 is the command, line 2 its result:
+Two mono lines under the nav, on every page. Line 1 is the command, line 2 its
+result:
 
 ```
 pierre@pierrezemb.fr:~$ ./pz get --quorum --journal posts --slot 56 | render --html
@@ -55,9 +54,15 @@ pierre@pierrezemb.fr:~$ ./pz get --quorum --journal posts --slot 56 | render --h
 
 A draft reads `--slot proposed`. The list views read
 `./pz list --quorum --journal posts`, `... --journal posts --tag <tag>`,
-`... --journal talks` and `... --journal podcasts`, with counts and the
-highest slot on line 2. The 404 page reads `./pz get --quorum --path <path>`
-and fails with `NoSuchKey`. Every line 1 ends with `| render --html`, muted
+`... --journal talks` and `... --journal podcasts`, with the slot count and the
+highest slot on line 2. The tags list reads
+`... --journal posts --group-by tag`. Home and contact treat the site as one
+tenant of the store: `./pz whoami --quorum` answers
+`tenant pierre · 3 journals`, and contact reads
+`./pz auth --quorum --providers` with the count of its bullets as identity
+providers. Any other
+page is `./pz get --quorum --path <path>` with its sha, and the 404 page is
+the same read failing with `NoSuchKey`. Every line 1 ends with `| render --html`, muted
 like the prompt, and wraps before it on narrow screens. Everything up to the
 sha (or the counts) is rendered at build time. The rest comes from a roll made
 on every load by an inline script before first paint, as in
@@ -75,14 +80,20 @@ to `--single` and back. A single read always lands on this load's faulty
 replica: it serves the same words scrambled in red (first and last letter
 kept, screen readers get the original word), turns every `[data-sha]` red and
 prints `✗ single read R=1 from nX · checksum mismatch`. Switching back restores
-the text exactly. The mode is kept in `sessionStorage["bp-read"]` (`single`
+the text exactly. The switch is typed like in a shell: a cursor erases the
+flag, types the other one, and the read runs on "enter": the replicas
+contacted and their answers are printed one line at a time (`#term-log`, they
+stay above the result until the next toggle), then the final result, and
+the words flip one after the other down the page (all instant under
+`prefers-reduced-motion`). A cursor always blinks at the end of line 1 (still
+under `prefers-reduced-motion`). The mode is kept in `sessionStorage["bp-read"]` (`single`
 or `quorum`): after a switch to single, every page with a console opens in the
 single read, until the console is clicked back to quorum. The inline script
 applies it before first paint and hides the `[data-replicated]` text
 (`<html data-read-pending>`) until `read.js` has scrambled it, so clean text
 does not flash: that text is blank for a moment instead, and shows after 3s
 if `read.js` never runs. A page restored from the back/forward cache follows
-the stored mode. Pages without a console and the 404 ignore it and keep it.
+the stored mode. The 404 ignores it and keeps it.
 Scrambling is a text change, not motion, so it also happens under
 `prefers-reduced-motion`, only the color transition is dropped there. The 404
 console is not a toggle. `window.readMode.set("single" | "quorum")` does the

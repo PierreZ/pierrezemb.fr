@@ -46,11 +46,9 @@
 <a class="skip-link" href="#main">skip to content</a>
 <div class="wrap">
   {% include "partials/nav.html" %}
-  {#- Console: two lines under the nav, the read of this page, on posts, the post list,
-      tag pages, the journals (talks, podcasts) and the 404 only. Line 1 is
+  {#- Console: two lines under the nav, the read of this page, on every page. Line 1 is
       `./pz <verb> --quorum <args>`, rd_state is the part of line 2 known at build time,
       the replica roll is painted on load. read.js makes the block the read-mode toggle. -#}
-  {%- set rd_show = true -%}
   {%- set rd_ok = true -%}
   {%- set rd_verb = "list" -%}
   {%- set rd_args = "" -%}
@@ -65,7 +63,7 @@
     {%- set rd_li = page.content | split(pat="<li>") | length -%}
     {%- set rd_n = rd_li - 1 -%}
     {%- set rd_args = ' <span class="arg">--journal ' ~ page.slug ~ '</span>' -%}
-    {%- set rd_state = rd_n ~ " entries · highest " ~ rd_n -%}
+    {%- set rd_state = rd_n ~ " slots · highest " ~ rd_n -%}
   {%- elif section and section.relative_path == "posts/_index.md" or term -%}
     {%- if term -%}
       {%- set rd_args = ' <span class="arg">--journal posts</span> <span class="arg">--tag ' ~ term.slug ~ '</span>' -%}
@@ -82,13 +80,39 @@
       {%- set rd_last = rd_chosen | last -%}
       {%- set rd_state = rd_state ~ " · highest " ~ rd_last.extra.slot -%}
     {%- endif -%}
-  {%- elif page or section or terms -%}
-    {%- set rd_show = false -%}
+  {%- elif terms -%}
+    {%- set rd_n = terms | length -%}
+    {%- set rd_args = ' <span class="arg">--journal posts</span> <span class="arg">--group-by tag</span>' -%}
+    {%- set rd_s = rd_n | pluralize -%}
+    {%- set rd_state = rd_n ~ " tag" ~ rd_s -%}
+  {%- elif section and section.relative_path == "_index.md" -%}
+    {#- Home and contact: the site is one tenant of the store, asked who it is.
+        Journals are posts, talks and podcasts. Contact lists where the tenant can be
+        authenticated: its bullets are the identity providers. -#}
+    {%- set rd_verb = "whoami" -%}
+    {%- set rd_state = "tenant pierre · 3 journals" -%}
+  {%- elif page and page.relative_path == "contact.md" -%}
+    {%- set rd_verb = "auth" -%}
+    {%- set rd_li = page.content | split(pat="<li>") | length -%}
+    {%- set rd_n = rd_li - 1 -%}
+    {%- set rd_s = rd_n | pluralize -%}
+    {%- set rd_args = ' <span class="arg">--providers</span>' -%}
+    {%- set rd_state = "tenant pierre · " ~ rd_n ~ " identity provider" ~ rd_s -%}
+  {%- elif page -%}
+    {#- Any other page: a read by path, like the 404, that succeeds. -#}
+    {%- set rd_verb = "get" -%}
+    {%- set rd_args = ' <span class="arg">--path ' ~ page.path ~ '</span>' -%}
+    {%- set rd_sha = m::sha(p=page) -%}
+    {%- set rd_state = "sha256 " ~ rd_sha -%}
+  {%- elif section -%}
+    {%- set rd_n = section.pages | length -%}
+    {%- set rd_args = ' <span class="arg">--prefix ' ~ section.path ~ '</span>' -%}
+    {%- set rd_s = rd_n | pluralize(singular="y", plural="ies") -%}
+    {%- set rd_state = rd_n ~ " entr" ~ rd_s -%}
   {%- else -%}
     {%- set rd_ok = false -%}
     {%- set rd_verb = "get" -%}
   {%- endif %}
-  {%- if rd_show %}
   <div id="term" class="term" data-state="{{ rd_state }}">
     <div><span class="who">pierre@pierrezemb.fr:</span>~$ <span class="cmd">./pz {{ rd_verb }} --<span id="term-flag">quorum</span>{% if rd_ok %}{{ rd_args | safe }}{% else %} --path <span id="term-key">?</span>{% endif %}</span> <span class="pipe">| render --html</span></div>
     {%- if rd_ok %}
@@ -146,7 +170,6 @@
     {%- endif %}
   })();
   </script>
-  {%- endif %}
 
   <main id="main">
     {% block content %}{% endblock content %}
@@ -155,7 +178,7 @@
   {% include "partials/footer.html" %}
 </div>
 <script src="{{ get_url(path='js/theme.js', cachebust=true) | safe }}" defer></script>
-{%- if rd_show and rd_ok %}
+{%- if rd_ok %}
 <script src="{{ get_url(path='js/read.js', cachebust=true) | safe }}" defer></script>
 {%- endif %}
 <script id="mermaid-init" src="{{ get_url(path='js/mermaid-init.js', cachebust=true) | safe }}" data-src="{{ get_url(path='js/mermaid.min.js') | safe }}" defer></script>
