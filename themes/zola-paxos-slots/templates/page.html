@@ -18,17 +18,17 @@
 <header class="posthead">
   <h1>{{ page.title }}</h1>
   <p class="meta">
-    {%- if page.extra.slot %}<span>slot <b>{{ page.extra.slot }}</b></span><span class="sep">/</span><span>chosen <time datetime="{{ day }}">{{ day }}</time></span>
+    {%- if page.extra.slot %}<span>slot <b>{{ page.extra.slot }}</b></span><span class="sep" aria-hidden="true">/</span><span>chosen <time datetime="{{ day }}">{{ day }}</time></span>
     {%- else %}<span>proposed <time datetime="{{ day }}">{{ day }}</time></span>{% endif -%}
-    <span class="sep">/</span><span>{{ page.slug }}</span></p>
+    <span class="sep" aria-hidden="true">/</span><span>{{ page.slug }}</span></p>
   <p class="meta m2"><span>{{ page.reading_time }} min</span>
-    {%- if page.taxonomies.tags %}<span class="sep">/</span><span class="tags">{% for t in page.taxonomies.tags %}<a href="{{ get_taxonomy_url(kind='tags', name=t) | safe }}">{{ t }}</a>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}
+    {%- if page.taxonomies.tags %}<span class="sep" aria-hidden="true">/</span><span class="tags">{% for t in page.taxonomies.tags %}<a href="{{ get_taxonomy_url(kind='tags', name=t) | safe }}">{{ t }}</a>{% if not loop.last %} {% endif %}{% endfor %}</span>{% endif %}
     {%- if page.extra.series %}
     {%- set series_section = get_section(path="posts/_index.md") %}
     {%- set series_posts = series_section.pages | filter(attribute="extra.series", value=page.extra.series) %}
-    <span class="sep">/</span><span>part {{ page.extra.series_part }}/{{ series_posts | length }}</span>
+    <span class="sep" aria-hidden="true">/</span><span>part {{ page.extra.series_part }}/{{ series_posts | length }}</span>
     {%- endif %}
-    <span class="sep">/</span><span>sha256 <span data-sha>{{ sha }}</span></span></p>
+    <span class="sep" aria-hidden="true">/</span><span>sha256 <span data-sha>{{ sha }}</span></span></p>
 </header>
 {%- else %}
 <header class="pagehead"><h1>{{ page.title }}</h1></header>
@@ -67,7 +67,7 @@
 {%- endif %}
 
 {%- if is_post %}
-<p class="eor"><span>{% if page.extra.slot %}slot {{ page.extra.slot }} chosen{% else %}proposed{% endif %}</span><span class="sep">/</span><span>{{ page.word_count }} words</span><span class="sep">/</span><span>sha256 <a data-sha href="{{ m::github_markdown_source(relative_path=page.relative_path) | safe }}" title="Markdown source">{{ sha }}</a></span></p>
+<p class="eor"><span>{% if page.extra.slot %}slot {{ page.extra.slot }} chosen{% else %}proposed{% endif %}</span><span class="sep" aria-hidden="true">/</span><span>{{ page.word_count }} words</span><span class="sep" aria-hidden="true">/</span><span>sha256 <a data-sha href="{{ m::github_markdown_source(relative_path=page.relative_path) | safe }}" title="Markdown source">{{ sha }}</a></span></p>
 
 {#- Related by tag: the first 3 tags, up to 3 other chosen slots each (newest first),
     deduplicated across groups, the current post excluded. -#}

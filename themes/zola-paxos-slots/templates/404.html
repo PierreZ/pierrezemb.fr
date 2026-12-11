@@ -5,7 +5,7 @@
 
 {% block content %}
 <header class="pagehead"><h1>404 · key not found</h1></header>
-<p class="meta"><span>op read</span><span class="sep">/</span><span>replicas asked 3</span><span class="sep">/</span><span>acked 0</span><span class="sep">/</span><span>NoSuchKey</span></p>
+<p class="meta"><span>op read</span><span class="sep" aria-hidden="true">/</span><span>replicas asked 3</span><span class="sep" aria-hidden="true">/</span><span>acked 0</span><span class="sep" aria-hidden="true">/</span><span>NoSuchKey</span></p>
 <article class="prose" data-replicated>
   <p>The coordinator asked all three replicas for this key. They all came back
   empty-handed. Either it was never committed, or it was tombstoned and compacted
@@ -22,5 +22,5 @@
   </ul>
   <p>Recommended recovery: fall back to a node you trust.</p>
 </article>
-<p class="hwm"><a href="{{ get_url(path='/') | safe }}">cd ~</a><span class="sep">/</span><a href="{{ get_url(path='@/posts/_index.md') | safe }}">ls ./posts</a></p>
+<p class="hwm"><a href="{{ get_url(path='/') | safe }}">cd ~</a><span class="sep" aria-hidden="true">/</span><a href="{{ get_url(path='@/posts/_index.md') | safe }}">ls ./posts</a></p>
 {% endblock content %}

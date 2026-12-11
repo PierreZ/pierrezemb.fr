@@ -1,6 +1,6 @@
 {%- import "macros.html" as m -%}
 <!DOCTYPE html>
-<html lang="{{ lang | default(value=config.default_language) }}" data-theme="light">
+<html lang="{{ lang | default(value=config.default_language) }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,12 +8,11 @@
   // Apply the color scheme before first paint: stored choice, else the OS preference.
   // "bp-theme" is the key of the previous theme, whose values were blueprint|cyanotype.
   (function () {
-    try {
-      var t = localStorage.getItem("bp-theme");
-      t = t === "cyanotype" ? "dark" : t === "blueprint" ? "light" : t;
-      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", t);
-    } catch (e) {}
+    var t = null;
+    try { t = localStorage.getItem("bp-theme"); } catch (e) {}
+    t = t === "cyanotype" ? "dark" : t === "blueprint" ? "light" : t;
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
   })();
   </script>
   <title>{% block title %}{{ config.title }}{% endblock title %}</title>
@@ -25,6 +24,7 @@
   <link rel="stylesheet" href="{{ get_url(path='css/main.css', cachebust=true) | safe }}">
   <link rel="stylesheet" id="syntax-light" href="{{ get_url(path='giallo-light.css') | safe }}">
   <link rel="stylesheet" id="syntax-dark" href="{{ get_url(path='giallo-dark.css') | safe }}" disabled>
+  <noscript><link rel="stylesheet" href="{{ get_url(path='giallo-dark.css') | safe }}" media="(prefers-color-scheme: dark)"></noscript>
   {%- if config.generate_feeds %}
   <link rel="alternate" type="application/atom+xml" title="{{ config.title }}" href="{{ get_url(path='atom.xml') | safe }}">
   <link rel="alternate" type="application/rss+xml" title="{{ config.title }}" href="{{ get_url(path='rss.xml') | safe }}">
@@ -128,7 +128,7 @@
         var st = term.dataset.state.split(" · "), hit = q.indexOf(r.faulty) !== -1;
         document.documentElement.setAttribute("data-read", mode === "single" ? "single-corrupt" : hit ? "repaired" : "clean");
         document.getElementById("term-flag").textContent = mode;
-        if (mode === "single") line("err", ["✗ single read R=1 from " + n(r.faulty), "checksum mismatch"]);
+        if (mode === "single") line("err", ["✗ single read R=1 from " + n(r.faulty), "checksum mismatch", "click to re-read with quorum"]);
         else line("ok", ["✓ quorum read R=2"].concat(st, n(q[0]) + "," + n(q[1]), hit ? n(r.faulty) + " corrupted → read-repaired" : "checksums match"));
       }
     };

@@ -86,15 +86,12 @@
   }
   function toggle() { read(mode === "quorum" ? "single" : "quorum"); }
 
-  // Wide code blocks need keyboard focus to be scrollable.
-  document.querySelectorAll(".prose pre").forEach(function (p) {
-    if (p.scrollWidth > p.clientWidth) p.setAttribute("tabindex", "0");
-  });
-
   pick();
   show();
   root.removeAttribute("data-read-pending"); // text was hidden until scrambled
   term.setAttribute("role", "button");
+  // A fixed name: without it the name is the whole console text and changes on every toggle.
+  term.setAttribute("aria-label", "Read mode: toggle the faulty single-replica read");
   term.setAttribute("tabindex", "0");
   term.addEventListener("click", function () {
     if (String(getSelection())) return; // selecting text (to copy the sha) is not a toggle

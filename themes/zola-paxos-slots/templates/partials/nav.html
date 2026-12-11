@@ -6,7 +6,7 @@
   <ul>
     {%- for item in config.extra.nav | default(value=[]) %}
     {%- set nav_url = item.url | replace(from='$BASE_URL', to=config.base_url) %}
-    <li class="link"><a href="{{ nav_url | safe }}"{% if cur_url and cur_url is starting_with(nav_url) %} aria-current="page"{% endif %}>{{ item.name }}</a></li>
+    <li class="link"><a href="{{ nav_url | safe }}"{% if cur_url and cur_url == nav_url %} aria-current="page"{% elif cur_url and cur_url is starting_with(nav_url) %} aria-current="true"{% endif %}>{{ item.name }}</a></li>
     {%- endfor %}
     {%- if config.extra.search.enabled | default(value=false) %}
     <li class="search-item"><div class="nav-search" role="search" hidden><input type="search" id="search" placeholder="search" autocomplete="off" aria-label="search posts" aria-controls="search-results" aria-expanded="false"><div class="search-results" id="search-results"></div><p id="search-status" class="sr-only" aria-live="polite"></p></div><button type="button" id="search-open" aria-label="Search" aria-expanded="false" aria-controls="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg></button></li>

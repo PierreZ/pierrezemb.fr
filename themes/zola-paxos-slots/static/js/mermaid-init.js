@@ -105,6 +105,7 @@
       return p.then(function () { return renderNode(n); });
     }, Promise.resolve()).then(function () {
       busy = false;
+      if (window.pzScrollers) window.pzScrollers(); // a wide diagram scrolls on narrow screens
       if (again) { again = false; render(); }
     });
   }

@@ -19,6 +19,6 @@
 {%- set bottom = tail | last %}
 <div class="loghead"><h2>tail <span class="lbl">slots {{ bottom.extra.slot }}..{{ top.extra.slot }}</span></h2><span class="m">highest chosen <b>{{ top.extra.slot }}</b></span></div>
 {{ m::log(pages=tail) }}
-<p class="hwm"><span>last chosen {{ top.date | date(format="%Y-%m-%d") }}</span><span class="sep">/</span><a href="{{ get_url(path='@/posts/_index.md') | safe }}">{{ chosen | length - tail | length }} earlier slots</a></p>
+<p class="hwm"><span>last chosen {{ top.date | date(format="%Y-%m-%d") }}</span><span class="sep" aria-hidden="true">/</span><a href="{{ get_url(path='@/posts/_index.md') | safe }}">{{ chosen | length - tail | length }} earlier slots</a></p>
 {%- endif %}
 {% endblock content %}
