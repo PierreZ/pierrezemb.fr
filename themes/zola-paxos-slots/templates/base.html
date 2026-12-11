@@ -48,7 +48,7 @@
   {% include "partials/nav.html" %}
   {#- Console: two lines under the nav, the read of this page, on every page. Line 1 is
       `./pz <verb> --quorum <args>`, rd_state is the part of line 2 known at build time,
-      the replica roll is painted on load. read.js makes the block the read-mode toggle. -#}
+      the replica roll is painted on load, one line per part. read.js makes the block the read-mode toggle. -#}
   {%- set rd_ok = true -%}
   {%- set rd_verb = "list" -%}
   {%- set rd_args = "" -%}
@@ -116,9 +116,9 @@
   <div id="term" class="term" data-state="{{ rd_state }}">
     <div><span class="who">pierre@pierrezemb.fr:</span>~$ <span class="cmd">./pz {{ rd_verb }} --<span id="term-flag">quorum</span>{% if rd_ok %}{{ rd_args | safe }}{% else %} --path <span id="term-key">?</span>{% endif %}</span> <span class="pipe">| render --html</span></div>
     {%- if rd_ok %}
-    <div id="term-res" class="ok">✓ quorum read R=2 · {{ rd_state }}</div>
+    <div id="term-res" class="res ok"><div>✓ quorum read R=2</div><div>{{ rd_state }}</div></div>
     {%- else %}
-    <div class="err">✗ read failed · key not found on 0/3 replicas · NoSuchKey</div>
+    <div class="res err"><div>✗ read failed</div><div>key not found on 0/3 replicas</div><div>NoSuchKey</div></div>
     {%- endif %}
   </div>
   <script>
@@ -131,13 +131,12 @@
     {%- if rd_ok %}
     var term = document.getElementById("term"), res = document.getElementById("term-res");
     function n(i) { return "n" + i; }
-    // Line 2 as " · "-separated parts, each kept on one line when it wraps.
+    // The result, one line per part, the lines after the first indented (CSS).
     function line(cls, parts) {
-      res.className = cls;
+      res.className = "res " + cls;
       res.textContent = "";
-      parts.forEach(function (p, i) {
-        if (i) res.appendChild(document.createTextNode(" · "));
-        res.appendChild(document.createElement("span")).textContent = p;
+      parts.forEach(function (p) {
+        res.appendChild(document.createElement("div")).textContent = p;
       });
     }
     var q = [0, 1, 2];
@@ -149,11 +148,11 @@
       // Sets <html data-read>: clean, repaired (quorum read touched the faulty
       // replica, stated on line 2 only) or single-corrupt.
       paint: function (mode) {
-        var st = term.dataset.state.split(" · "), hit = q.indexOf(r.faulty) !== -1;
+        var hit = q.indexOf(r.faulty) !== -1;
         document.documentElement.setAttribute("data-read", mode === "single" ? "single-corrupt" : hit ? "repaired" : "clean");
         document.getElementById("term-flag").textContent = mode;
         if (mode === "single") line("err", ["✗ single read R=1 from " + n(r.faulty), "checksum mismatch", "click to re-read with quorum"]);
-        else line("ok", ["✓ quorum read R=2"].concat(st, n(q[0]) + "," + n(q[1]), hit ? n(r.faulty) + " corrupted → read-repaired" : "checksums match"));
+        else line("ok", ["✓ quorum read R=2", term.dataset.state, n(q[0]) + "," + n(q[1]) + " · " + (hit ? n(r.faulty) + " corrupted → read-repaired" : "checksums match")]);
       }
     };
     var stored = null;

@@ -44,18 +44,23 @@ and its console reads `--slot proposed`.
 
 ## Console
 
-Two mono lines under the nav, on every page. Line 1 is the command, line 2 its
-result:
+A few mono lines under the nav, on every page. Line 1 is the command, the rest
+its result:
 
 ```
 pierre@pierrezemb.fr:~$ ./pz get --quorum --journal posts --slot 56 | render --html
-✓ quorum read R=2 · sha256 be33175a · n0,n2 · n2 corrupted → read-repaired
+✓ quorum read R=2
+  sha256 be33175a
+  n0,n2 · n2 corrupted → read-repaired
 ```
+
+The result is printed one part per line: the read, what it returned, the
+replicas contacted and their verdict.
 
 A draft reads `--slot proposed`. The list views read
 `./pz list --quorum --journal posts`, `... --journal posts --tag <tag>`,
 `... --journal talks` and `... --journal podcasts`, with the slot count and the
-highest slot on line 2. The tags list reads
+highest slot in the result. The tags list reads
 `... --journal posts --group-by tag`. Home and contact treat the site as one
 tenant of the store: `./pz whoami --quorum` answers
 `tenant pierre · 3 journals`, and contact reads
@@ -73,7 +78,7 @@ read contacts two of them. The state is `<html data-read>`: `clean`,
 `static/js/read.js` picks, once per load, the words the faulty replica holds
 corrupted: about 5% of the words (1 to 20) of the `[data-replicated]` regions,
 never in code, dates, headings or diagrams. A quorum read shows them as
-written. When it touched the faulty replica, line 2 says
+written. When it touched the faulty replica, the result says
 `nX corrupted → read-repaired` and nothing else on the page changes. The whole
 console block is the toggle (role button, click, Enter or Space): it switches
 to `--single` and back. A single read always lands on this load's faulty

@@ -218,7 +218,7 @@ blockquote footer{font-size:.9375rem;margin-top:8px}
 /* ---- console: two lines under the nav, the read of this page. read.js makes it a toggle button ---- */
 .term{margin:20px 0 0;font:.78125rem/1.7 var(--mono);font-variant-ligatures:none;color:var(--muted)}
 .term div{overflow-wrap:anywhere}
-#term-res span{white-space:nowrap}
+.term .res div + div{padding-left:2ch} /* the result: one line per part, indented under the first */
 .term .cmd{color:var(--fg)}
 .term .ok{color:var(--accent)}
 .term .err{color:var(--bad)}
